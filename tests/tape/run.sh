@@ -1,0 +1,43 @@
+#!/bin/sh
+# The tape device MTA reads and writes the archives of tar, and tar does too: tests/tape/wtape.imp writes three members (ONE.TXT, a name of 120
+# bytes with no slash, a name of 130 bytes with a slash at 40) in the format IMPTAPE_FORMAT, and tar must list and extract them; tar makes
+# the same three files in each of its formats and tests/tape/rtape.imp reads them.  Skipped if there is no tar.  Run from the top of the tree.
+root=$(cd "$(dirname "$0")/../.." && pwd)
+cd "$root" || exit 1
+command -v tar >/dev/null 2>&1 || { echo "skipped: no tar"; exit 0; }
+driver=${DRIVER:-stage0/impstage0}
+out=build/tape
+rm -rf $out; mkdir -p $out
+fail=0
+bad() { echo "FAILED: $1" >&2; fail=1; }
+$driver -o $out/wtape tests/tape/wtape.imp > $out/wtape.log 2>&1 || { cat $out/wtape.log; bad "wtape did not compile"; exit 1; }
+$driver -o $out/rtape tests/tape/rtape.imp > $out/rtape.log 2>&1 || { cat $out/rtape.log; bad "rtape did not compile"; exit 1; }
+bsd=0; tar --version 2>/dev/null | grep -qi bsdtar && bsd=1
+a=$(printf 'A%.0s' $(seq 120)); b1=$(printf 'B%.0s' $(seq 40)); b2=$(printf 'B%.0s' $(seq 89))
+for f in v7 ustar gnu pax auto; do
+    echo "== tape $f (written by imp)"
+    rm -f $out/w-$f.tar
+    ( cd $out && IMPDEV_MTA0=w-$f.tar IMPTAPE_FORMAT=$f ./wtape > w-$f.log 2>&1 )
+    lens=$(tar tf $out/w-$f.tar 2>/dev/null | awk '{printf "%d ",length}')
+    body=$(tar xOf $out/w-$f.tar 2>/dev/null | tr -d '\n')
+    case $f in v7) want_l="7 " want_b=HELLO ;; ustar) want_l="7 130 " want_b=HELLOSLASH ;; *) want_l="7 120 130 " want_b=HELLOWORLD!SLASH ;; esac
+    [ "$lens" = "$want_l" ] || bad "$f: tar lists names of $lens, not $want_l"
+    [ "$body" = "$want_b" ] || bad "$f: tar extracts $body, not $want_b"
+    [ "$f" = auto ] && continue
+    echo "== tape $f (written by tar)"
+    case $f in v7) tf=v7; [ $bsd = 1 ] && tf=v7tar ;; gnu) tf=gnu; [ $bsd = 1 ] && tf=gnutar ;; *) tf=$f ;; esac
+    rm -rf $out/src; mkdir -p $out/src/$b1
+    printf HELLO > $out/src/ONE.TXT; printf 'WORLD!' > $out/src/$a; printf SLASH > $out/src/$b1/$b2
+    ( cd $out/src && tar --format=$tf -cf ../t-$f.tar ONE.TXT $a $b1 >/dev/null 2>&1 || tar -cf ../t-$f.tar --format $tf ONE.TXT $a $b1 >/dev/null 2>&1 )
+    [ -s $out/t-$f.tar ] || { echo "skipped: this tar makes no $f"; continue; }
+    IMPDEV_MTA0=$out/t-$f.tar $out/rtape > $out/r-$f.got 2>&1
+    case $f in
+        v7) want="  MEMBER 1 BYTES 5|  ONE 0 5|  LONG -1 0|  SLASH -1 0" ;;
+        ustar) want="  MEMBER 1 BYTES 5|  MEMBER 2 BYTES 5|  ONE 0 5|  LONG -1 0|  SLASH 0 5" ;;
+        *) want="  MEMBER 1 BYTES 5|  MEMBER 2 BYTES 6|  MEMBER 3 BYTES 5|  ONE 0 5|  LONG 0 6|  SLASH 0 5" ;;
+    esac
+    got=$(tr '\n' '|' < $out/r-$f.got | sed 's/|$//')
+    [ "$got" = "$want" ] || bad "$f: imp reads what tar made as $got, not $want"
+done
+[ $fail = 0 ] && echo ok
+exit $fail

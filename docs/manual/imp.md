@@ -1059,6 +1059,10 @@ INIT(CH,14B,...)
     fread and fwrite of a record: count, words, checksum
 INIT(CH,MODE,'NUL',...)  'LPT' ...
     /dev/null; any other name from the environment, IMPDEV_LPT
+INIT(CH,0,'MTA0',...)
+    tar tf, tar xOf, tar rf of the file named by IMPDEV_MTA0
+MTAPE(CH,1)  MTAPE(CH,3)
+    start again at the first member; finish the member being written
 INBUF(CH,N)  OUTBUF(CH,N)
     setvbuf with a buffer N times as big, used a 1024 byte piece at a time, in turn
 USETI(CH,N)  USETO(CH,N)
@@ -1143,8 +1147,8 @@ examples do, works with any N. The original's ring links, which were 18 bit addr
 word of each buffer, are not there: a program sees only the header. Both calls give 0, -1 for an N
 not from 1 to 255 and -6 for a channel that is not set up.
 
-Not provided, because Unix has nothing like them: `MTAPE` and the date, protection and
-project-programmer words of `LOOKUP`, `ENTER` and `RENAME`.
+Not provided, because Unix has nothing like them: the functions of `MTAPE` but the ones above, and
+the date, protection and project-programmer words of `LOOKUP`, `ENTER` and `RENAME`.
 
 Four more calls. `IN(CH,LIST)` and `OUT(CH,LIST)` are the other names of INPUT and OUTPUT (the
 original's manual has both: the monitor call and the routine), and `RELEA(CH)` is another name of
@@ -1179,6 +1183,32 @@ file, a pipe or a device of the system, and every file of the channel is that. F
 name that is neither is not there and INIT gives 1. RENAME does nothing to a NUL channel and
 gives -3 (protection failure) for a device that is a file, for those are not to be renamed or
 deleted.
+
+The tape. The device `MTA` (also `MTA0` to `MTA7`, the names of the magnetic tape drives of TOPS-10)
+is a tape that is an archive of tar. The environment says which: `IMPDEV_MTA0=/path/backup.tar` for
+the drive MTA0, or `IMPDEV_MTA` for any of them; a drive that is not named is not there (INIT
+gives 1). The files of the tape are the members of the archive, in order. `LOOKUP(CH,NAME,EXT,0,0)`
+finds the member called NAME.EXT, going on from where the tape is (a tape only goes forward: after
+one member, the members before it are found again only after `MTAPE(CH,1)`, which rewinds), or the
+next member, whatever its name, if NAME is 0; INPUT then reads the member and gives -1 at the end of
+it, not of the archive. `ENTER(CH,NAME,EXT,0,0)` adds a member at the end of the archive, which is
+made if it is not there; CLOSE finishes it (when the size is known it is written into the header),
+and so does RELEAS, and `MTAPE(CH,3)`, which writes an end of file, does the same and leaves the
+channel ready for the next ENTER. A C programmer: it is tar xOf and tar rf. Binary mode and the ring
+work on the tape as on a file. RENAME gives -3 on a tape and USETI, USETO and UGETF are not for a
+tape.
+
+The kinds of tar. Reading understands the old V7 archives, ustar (POSIX 1988: a name split into a
+prefix and a name), the GNU kind (the entries L and K for long names, sizes of over 8 gigabytes in
+base 256) and pax (POSIX 2001: the extended headers x and g with the path and size records); entries
+that are not files (directories, links, devices) are passed over. Writing makes the kind named by
+the environment `IMPTAPE_FORMAT`: `v7`, `ustar`, `gnu` or `pax`; if it is not set, ustar when the
+name fits (up to 100 bytes, or 255 with a slash that splits it) and pax when it does not. A name
+that does not fit the kind chosen (more than 100 bytes for v7, no slash to split it for ustar) makes
+ENTER give -7, and a member of 8 gigabytes or more makes CLOSE give -2 in v7 and ustar: use gnu or
+pax. `MTAPE` knows 0 (wait: nothing to wait for), 1 (rewind) and 3 (write an end of file); any other
+function gives -1, and a channel that is not a tape -6. The files are those of GNU tar and bsdtar:
+tests/tape has tar read what the tape writes, and the tape read what tar makes, in every kind.
 
 The terminal routines. The original also had calls that talk to the terminal one character at a
 time. They are in the library too, over the standard input and the standard output, and a character

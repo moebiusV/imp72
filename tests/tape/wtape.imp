@@ -1,0 +1,48 @@
+H IS 3 LONG;
+G IS 3 LONG;
+LN IS 40 LONG;
+LP IS 40 LONG;
+Q,R,C,N,R1,R2,R3,I,TOT ARE 1 LONG;
+CCALL memset(LOC(LN),65,120); CCALL memset(LOC(LN)+120,0,8);
+CCALL memset(LOC(LP),66,130); CCALL memset(LOC(LP)+40,47,1); CCALL memset(LOC(LP)+130,0,8);
+RUN(0);
+FINI(0);
+SUBR PUTS(S) IS (
+   QQ,RR,CC ARE LOCAL;
+   QQ:=H[1]; RR:=BYTEP S<7,36>;
+   WHILE (CC:=<+RR>) NE 0 DO (<+QQ>:=CC; H[2]:=H[2]-1);
+   H[1]:=QQ;
+   OUTPUT(0));
+SUBR READALL(CH) IS (
+   NN,QQ,CC ARE LOCAL;
+   NN:=0;
+   RA1: INPUT(CH) NE 0 => GO TO RA2;
+        NN:=NN+G[2]; GO TO RA1;
+   RA2: NN);
+SUBR RUN(FN) IS (
+   M,B ARE LOCAL;
+   INIT(0,0,'MTA0',H,'0');
+   PRINT STG 0,': ENTER SHORT ',IGR 0,ENTER(0,'ONE','TXT',0,0),/;
+   PUTS('HELLO'); PRINT STG 0,'  CLOSE ',IGR 0,CLOSE(0),/;
+   R1:=ENTER(0,LN,0,0,0);
+   PRINT STG 0,'  ENTER LONG ',IGR 0,R1,/;
+   R1=0 => (PUTS('WORLD!'); PRINT STG 0,'  CLOSE ',IGR 0,CLOSE(0),/);
+   R1:=ENTER(0,LP,0,0,0);
+   PRINT STG 0,'  ENTER SLASH ',IGR 0,R1,/;
+   R1=0 => (PUTS('SLASH'); PRINT STG 0,'  CLOSE ',IGR 0,CLOSE(0),/);
+   INIT(1,0,'MTA0','0',G);
+   M:=0;
+   TL: LOOKUP(1,0,0,0,0) NE 0 => GO TO TD;
+       M:=M+1; B:=READALL(1); PRINT STG 0,'  MEMBER ',IGR 0,M,STG 0,' BYTES ',IGR 0,B,/;
+       GO TO TL;
+   TD: MTAPE(1,1);
+   B:=LOOKUP(1,'ONE','TXT',0,0); M:=READALL(1);
+   PRINT STG 0,'  BY NAME ',IGR 0,B,STG 0,' BYTES ',IGR 0,M,/;
+   B:=LOOKUP(1,'ONE','TXT',0,0);
+   PRINT STG 0,'  BACK ',IGR 0,B,/;
+   MTAPE(1,1);
+   B:=LOOKUP(1,LP,0,0,0); M:=READALL(1);
+   PRINT STG 0,'  SLASH ',IGR 0,B,STG 0,' BYTES ',IGR 0,M,/;
+   RELEAS(1); RELEAS(0);
+   0)
+%%

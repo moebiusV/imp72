@@ -148,7 +148,8 @@ The tape's manual (`decus/imp.rno`, near line 3586) documents these routines; `l
 | INBUF, OUTBUF | yes, 2026-12-16: a ring of N buffers (`CHK`, `CHR`, `CHCUR`, `CHNEXT` in `lib/impchan.iml`; `tests/native/ring`) |
 | IN, OUT, RELEA, GETCHA, UGETF | yes, 2026-12-16 (`tests/native/chanmore`) |
 | binary mode (14B), the devices NUL and IMPDEV_NAME | yes, 2026-12-17 (`tests/native/chanbin`, `chandev`) |
-| OPEN, MTAPE | missing |
+| the device MTA (tar archive as a tape), MTAPE 0, 1, 3 | yes, 2026-12-17 (`lib/imptar.iml`, `tests/native/chantape`, `tests/tape`) |
+| OPEN | missing |
 | INCHRW, INCHRS, INCHWL, INCHSL, SKPINC, SKPINL, RESCAN, OUTCHR, OUTSTR, IONEOU, CLRBFI, CLRBFO | yes, in `lib/impcon.iml` (GETLCH and SETLCH are not). Before 2026-12-16: only OUTCHR, OUTSTR, INCHWL, and in the compiler's own module (`src/impm.imc`), not in `libimp.a`: a program that links the library cannot call them |
 
 What I would build, in this order (each with a test and a manual entry; no stubs, a routine is real or absent):
