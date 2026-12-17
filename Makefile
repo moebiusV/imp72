@@ -1,3 +1,4 @@
+# (full CI run of the finished channel I/O, 2026-12-17)
 # Top level: stage 0 (the seed), the runtime library, stages 1 and 2, and the tests.
 #
 #   make            build stage 0, the library and the compilers
