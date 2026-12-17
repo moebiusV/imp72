@@ -51,12 +51,6 @@ Cygwin: the runtime library is built for it and `imp-sysroot` fetches its packag
 
 *Effect on the code.* A `lib/imphostx` for Windows and the link tables in `src/driver.imc` where a run shows them wrong.
 
-## Open question: tape routines
+## Tape routines: settled (2026-12-17)
 
-`docs/porting/tape-names.md` compares the routine names of the tape with the
-port's. Two of the tape's routines are not present: `CORE(N)`, a monitor call
-to grow the core (the arena is reserved once and `free.imc` grows its usable
-part, so `CORE` could return as "make N words usable"), and `RLEAS(CH)`,
-which released a channel. Whether either is restored is to be examined
-together with item 5, since `RLEAS` is the `fclose` of a channel and `CORE`
-may depend on it.
+`docs/porting/tape-names.md` compares the routine names of the tape with the port's. `RLEAS(CH)` is back (it calls `RELEAS`, the close of a channel, `src/impm.imc`). The monitor call `CORE(N)` of `impm` stays out: the manual of the tape does not describe it (it is the compiler's own call to the monitor), the arena is reserved once, `free.imc` has the tape's other `CORE(K)` that makes it usable (`IMPCORESET`), and a program of the tape needs nothing more; a routine here is real or absent, so it is absent.
