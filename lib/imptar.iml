@@ -170,10 +170,13 @@ SUBR TARSCAN(F,OFF,R) IS (
       CCALL memcpy(LOC(TAN)+(I+1),LOC(TAK),100);
       GO TO TSR;
  TSN: TALN NE 0 => CCALL memcpy(LOC(TAN),LOC(TAL),4095) ELSE CCALL memcpy(LOC(TAN),LOC(TAP),4095);
- TSR: TAPZ NE 0 => SZ:=TAPV;
+ TSR: (((TY=0) OR (TY=48)) AND ((SZ=0) AND (TARB(LOC(TAN),(CCALL strlen(LOC(TAN)))-1)=47))) => GO TO TSV;
+     TAPZ NE 0 => SZ:=TAPV;
       [RP+0]:=PO+512; [RP+1]:=SZ; [RP+2]:=PO+512+(((SZ+511)/512)*512);
       TALN:=0; TAPS:=0; TAPZ:=0;
       RETURN 0;
+ TSV: PO:=PO+512; TALN:=0; TAPS:=0; TAPZ:=0;                 # (A DIRECTORY OF V7: A NAME THAT ENDS WITH A SLASH, NO DATA) #
+      GO TO TS0;
  TSB: [RP+2]:=PO; RETURN 0-1;
  TSE: [RP+2]:=PO; RETURN 1);
 

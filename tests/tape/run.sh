@@ -19,7 +19,9 @@ for f in v7 ustar gnu pax auto; do
     rm -f $out/w-$f.tar
     ( cd $out && IMPDEV_MTA0=w-$f.tar IMPTAPE_FORMAT=$f ./wtape > w-$f.log 2>&1 )
     lens=$(tar tf $out/w-$f.tar 2>/dev/null | awk '{printf "%d ",length}')
-    body=$(tar xOf $out/w-$f.tar 2>/dev/null | tr -d '\n')
+    rm -rf $out/x; mkdir $out/x                                       # (extract to files: not every tar has xOf)
+    ( cd $out/x && tar xf ../w-$f.tar >/dev/null 2>&1 )
+    body=$(for n in ONE.TXT $a $b1/$b2; do [ -f "$out/x/$n" ] && cat "$out/x/$n"; done | tr -d '\n')
     case $f in v7) want_l="7 " want_b=HELLO ;; ustar) want_l="7 130 " want_b=HELLOSLASH ;; *) want_l="7 120 130 " want_b=HELLOWORLD!SLASH ;; esac
     [ "$lens" = "$want_l" ] || bad "$f: tar lists names of $lens, not $want_l"
     [ "$body" = "$want_b" ] || bad "$f: tar extracts $body, not $want_b"
@@ -39,5 +41,8 @@ for f in v7 ustar gnu pax auto; do
     got=$(tr '\n' '|' < $out/r-$f.got | sed 's/|$//')
     [ "$got" = "$want" ] || bad "$f: imp reads what tar made as $got, not $want"
 done
+echo "== tape v7 directory (a regular entry whose name ends with a slash, as bsdtar writes in v7)"
+got=$(IMPDEV_MTA0=tests/tape/v7dir.tar $out/rtape 2>&1 | head -2 | tr '\n' '|')
+[ "$got" = "  MEMBER 1 BYTES 5|  ONE 0 5|" ] || bad "v7 directory: imp reads $got"
 [ $fail = 0 ] && echo ok
 exit $fail
