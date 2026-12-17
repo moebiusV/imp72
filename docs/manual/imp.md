@@ -1050,6 +1050,12 @@ RELEAS(CH)
     close(fd), without writing what is left
 RENAME(CH,NAME,EXT)
     rename(old, new); with NAME 0 it is unlink(path)
+IN  OUT  RELEA
+    the same as INPUT, OUTPUT, RELEAS
+GETCHA(0)
+    any descriptor not in use; -1 if there is none
+UGETF(CH)
+    fstat: the size of the file in blocks, plus one
 INBUF(CH,N)  OUTBUF(CH,N)
     setvbuf with a buffer N times as big, used a 1024 byte piece at a time, in turn
 USETI(CH,N)  USETO(CH,N)
@@ -1134,9 +1140,18 @@ examples do, works with any N. The original's ring links, which were 18 bit addr
 word of each buffer, are not there: a program sees only the header. Both calls give 0, -1 for an N
 not from 1 to 255 and -6 for a channel that is not set up.
 
-Not provided: binary mode, devices other than DSK and TTY, `IN`, `OUT`, `GETCHA` and `UGETF`; and
-never, because Unix has nothing like them, `MTAPE` and the date, protection and project-programmer
-words of `LOOKUP`, `ENTER` and `RENAME`.
+Not provided: binary mode, devices other than DSK and TTY; and never, because Unix has nothing like
+them, `MTAPE` and the date, protection and project-programmer words of `LOOKUP`, `ENTER` and
+`RENAME`.
+
+Four more calls. `IN(CH,LIST)` and `OUT(CH,LIST)` are the other names of INPUT and OUTPUT (the
+original's manual has both: the monitor call and the routine), and `RELEA(CH)` is another name of
+RELEAS. `GETCHA(0)` finds a channel nobody has set up with INIT, starting at 15 and going down, and
+gives its number, or -1 if all 16 are in use; the C way is to ask `open` for any descriptor.
+`UGETF(CH)` gives the number of the first block of the file that is not used, the block after the
+last one, 1 for an empty file (a block is 1024 bytes and the first is 1); like `fstat` and the size
+of the file; -1 for a channel with no file open or for `TTY`. What a program has stored for output
+is not counted until OUTPUT has written it.
 
 The terminal routines. The original also had calls that talk to the terminal one character at a
 time. They are in the library too, over the standard input and the standard output, and a character

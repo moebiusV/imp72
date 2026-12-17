@@ -144,10 +144,10 @@ The tape's manual (`decus/imp.rno`, near line 3586) documents these routines; `l
 | Routine | Here |
 |---|---|
 | INIT, LOOKUP, ENTER, RENAME, CLOSE, INPUT, OUTPUT, USETI, USETO, GETSTS, SETSTS, STATO, STATZ | yes; INPUT and OUTPUT give 0 or -1, LOOKUP, ENTER and RENAME 0 or -1 minus the TOPS-10 error number (`ERRNR`, from errno; `tests/native/chanret`) |
-| RELEA (the manual) / RLEAS (the tape's `impm.imc`) | `RELEAS` is the library's; `RLEAS` in `src/impm.imc` calls it; the manual's `RELEA` name is missing |
-| IN, OUT (aliases of INPUT, OUTPUT) | missing |
+| RELEA (the manual) / RLEAS (the tape's `impm.imc`) | `RELEAS` is the library's; `RLEAS` in `src/impm.imc` calls it; `RELEA` is the manual's name for it (added 2026-12-16) |
 | INBUF, OUTBUF | yes, 2026-12-16: a ring of N buffers (`CHK`, `CHR`, `CHCUR`, `CHNEXT` in `lib/impchan.iml`; `tests/native/ring`) |
-| OPEN, GETCHA, UGETF, MTAPE | missing |
+| IN, OUT, RELEA, GETCHA, UGETF | yes, 2026-12-16 (`tests/native/chanmore`) |
+| OPEN, MTAPE | missing |
 | INCHRW, INCHRS, INCHWL, INCHSL, SKPINC, SKPINL, RESCAN, OUTCHR, OUTSTR, IONEOU, CLRBFI, CLRBFO | yes, in `lib/impcon.iml` (GETLCH and SETLCH are not). Before 2026-12-16: only OUTCHR, OUTSTR, INCHWL, and in the compiler's own module (`src/impm.imc`), not in `libimp.a`: a program that links the library cannot call them |
 
 What I would build, in this order (each with a test and a manual entry; no stubs, a routine is real or absent):
@@ -156,7 +156,7 @@ What I would build, in this order (each with a test and a manual entry; no stubs
    OUTCHR, OUTSTR, IONEOU, CLRBFI, CLRBFO, RESCAN over file descriptors 0 and 1 (`poll`/`read`; line mode through
    the C library), moved out of `src/impm.imc`'s private copies so the compiler uses the library's. (On Windows these
    need `_kbhit`/`_getch` or the console API in `lib/imphost-win.iml`'s neighbour.)
-2. **IN, OUT, RELEA** as the manual's names for INPUT, OUTPUT, RELEAS; **GETCHA** (the first free channel, 15 down
+2. **DONE 2026-12-16: IN, OUT, RELEA** as the manual's names for INPUT, OUTPUT, RELEAS; **GETCHA** (the first free channel, 15 down
    or 17B up as the manual says); **UGETF** (the block after the end of the file, from `fstat`).
 3. **A ring of buffers**: INBUF(CH,N) and OUTBUF(CH,N) give a channel N buffers of 1024 bytes that INPUT and OUTPUT
    go through in turn, the header's buffer word following. Default 2 as on TOPS-10.

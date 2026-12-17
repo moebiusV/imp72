@@ -14,6 +14,8 @@ by reference: `CCALL` is always written.
 
 ### 5. What is left of the original's channel I/O
 
+Done 2026-12-16 (the other calls): `IN`, `OUT` and `RELEA` (the manual's names), `GETCHA` (a channel not set up, 15 down, else -1) and `UGETF` (the first block not used, 1 for an empty file, from the size of the file); `tests/native/chanmore`.
+
 Done 2026-12-16 (the ring of buffers): `INBUF(CH,N)` and `OUTBUF(CH,N)` before `LOOKUP`/`ENTER` give the channel N buffers of 1024 bytes (2 by default, as in the original); `INPUT` fills the next of the ring and `OUTPUT` writes the one filled and goes on, word 0 of the header always the buffer in use; `tests/native/ring`.
 
 Done 2026-12-16 (the return values): INPUT and OUTPUT give 0 or -1; LOOKUP, ENTER and RENAME give 0 or -1 minus the TOPS-10 error number chosen from errno (`ERRNR` in `lib/impchan.iml`, `IMPERRNO` from `tools/sysconst.sh`); `tests/native/chanret`.
