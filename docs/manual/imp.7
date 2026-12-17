@@ -309,7 +309,7 @@ mode taking words of 8 bytes where the original had
 .Ic IOWD
 words.
 Section 2.2.7 explains them.
-The ring of buffers, binary mode and the other devices are not there.
+Binary mode and the other devices are not there.
 .Ic PRINT
 and
 .Ic READ
@@ -1938,6 +1938,8 @@ RELEAS(CH)
     close(fd), without writing what is left
 RENAME(CH,NAME,EXT)
     rename(old, new); with NAME 0 it is unlink(path)
+INBUF(CH,N)  OUTBUF(CH,N)
+    setvbuf with a buffer N times as big, used a 1024 byte piece at a time, in turn
 USETI(CH,N)  USETO(CH,N)
     lseek(fd, (N-1)*1024, SEEK_SET) before the next read or write
 header words 0, 1, 2
@@ -1950,8 +1952,8 @@ a result below 0
 .Pp
 The buffer and its header.
 No data passes in the arguments.
-The library keeps a buffer of 1024 bytes for the channel, and you take
-the bytes out of it or put them into it yourself.
+The library keeps buffers of 1024 bytes for the channel (a ring of them,
+below), and you take the bytes out of it or put them into it yourself.
 The header, the array you gave to
 .Ic INIT ,
 has three words that say where you are in the buffer:
@@ -2049,9 +2051,43 @@ with no buffer:
 is an array of pairs, a count of words and the address they go to or
 come from, ended by a count of 0.
 .Pp
-Not provided: the ring of buffers
-.Li "(INBUF, OUTBUF\&)" ,
-binary mode, devices other than DSK and TTY,
+The ring.
+The library keeps not one buffer for a channel but a ring of them, 2
+by default (the original’s default too).
+.Li INBUF(CH,N\&)
+or
+.Li OUTBUF(CH,N\&) ,
+called after
+.Ic INIT
+and before
+.Ic LOOKUP
+or
+.Ic ENTER ,
+asks for
+.Ar N
+buffers of 1024 bytes,
+.Ar N
+from 1 to 255; once the file is open the call does nothing, as in the
+monitor.
+A
+.Ar C
+programmer can think of it as double buffering with a different buffer
+each time:
+.Ic INPUT
+reads the next block into the next buffer of the ring and
+.Ic OUTPUT
+writes the buffer you filled and goes on to the next one, round and
+round, and word 0 of the header always holds the address of the buffer
+you are to use now, so a program that takes its buffer from the header,
+as the examples do, works with any
+.Ar N .
+The original’s ring links, which were 18 bit addresses in the first
+word of each buffer, are not there: a program sees only the header.
+Both calls give 0, -1 for an
+.Ar N
+not from 1 to 255 and -6 for a channel that is not set up.
+.Pp
+Not provided: binary mode, devices other than DSK and TTY,
 .Li "IN, OUT, GETCHA"
 and
 .Li UGETF ;

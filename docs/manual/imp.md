@@ -223,8 +223,8 @@ comes from the machine and from the runtime library.
   INCHWL, INCHSL, SKPINC, SKPINL, RESCAN, OUTCHR, OUTSTR, IONEOU, CLRBFI, CLRBFO) are routines of the
   runtime library over Unix files and the standard input and output, with one buffer of 1024 bytes to
   a channel and dump mode taking words of 8 bytes where the original had IOWD words. Section 2.2.7
-  explains them. The ring of buffers, binary mode and the other devices are not there. PRINT and READ
-  with FILE use Unix files (section 2.2.7).
+  explains them. Binary mode and the other devices are not there. PRINT and READ with FILE use Unix
+  files (section 2.2.7).
 
 - 14. Numbers and strings are what a C program on a 64-bit machine holds, and not what the PDP-10
   held. The original's representation, for comparison and for history, and the one here:
@@ -1050,6 +1050,8 @@ RELEAS(CH)
     close(fd), without writing what is left
 RENAME(CH,NAME,EXT)
     rename(old, new); with NAME 0 it is unlink(path)
+INBUF(CH,N)  OUTBUF(CH,N)
+    setvbuf with a buffer N times as big, used a 1024 byte piece at a time, in turn
 USETI(CH,N)  USETO(CH,N)
     lseek(fd, (N-1)*1024, SEEK_SET) before the next read or write
 header words 0, 1, 2
@@ -1060,9 +1062,10 @@ a result below 0
     -1 minus an error number, where C has -1 and errno (ENOENT is -1, EACCES is -3)
 ```
 
-The buffer and its header. No data passes in the arguments. The library keeps a buffer of 1024 bytes
-for the channel, and you take the bytes out of it or put them into it yourself. The header, the
-array you gave to INIT, has three words that say where you are in the buffer:
+The buffer and its header. No data passes in the arguments. The library keeps buffers of 1024 bytes
+for the channel (a ring of them, below), and you take the bytes out of it or put them into it
+yourself. The header, the array you gave to INIT, has three words that say where you are in the
+buffer:
 
 - word 0
 
@@ -1120,9 +1123,20 @@ bytes of the buffer). In dump mode (MODE `17B` in INIT) INPUT(CH,LIST) and OUTPU
 whole words of 8 bytes straight between the file and your variables, with no buffer: LIST is an
 array of pairs, a count of words and the address they go to or come from, ended by a count of 0.
 
-Not provided: the ring of buffers (`INBUF`, `OUTBUF`), binary mode, devices other than DSK and TTY,
-`IN`, `OUT`, `GETCHA` and `UGETF`; and never, because Unix has nothing like them, `MTAPE` and the
-date, protection and project-programmer words of `LOOKUP`, `ENTER` and `RENAME`.
+The ring. The library keeps not one buffer for a channel but a ring of them, 2 by default (the
+original's default too). INBUF(CH,N) or OUTBUF(CH,N), called after INIT and before LOOKUP or ENTER,
+asks for N buffers of 1024 bytes, N from 1 to 255; once the file is open the call does nothing, as
+in the monitor. A C programmer can think of it as double buffering with a different buffer each
+time: INPUT reads the next block into the next buffer of the ring and OUTPUT writes the buffer you
+filled and goes on to the next one, round and round, and word 0 of the header always holds the
+address of the buffer you are to use now, so a program that takes its buffer from the header, as the
+examples do, works with any N. The original's ring links, which were 18 bit addresses in the first
+word of each buffer, are not there: a program sees only the header. Both calls give 0, -1 for an N
+not from 1 to 255 and -6 for a channel that is not set up.
+
+Not provided: binary mode, devices other than DSK and TTY, `IN`, `OUT`, `GETCHA` and `UGETF`; and
+never, because Unix has nothing like them, `MTAPE` and the date, protection and project-programmer
+words of `LOOKUP`, `ENTER` and `RENAME`.
 
 The terminal routines. The original also had calls that talk to the terminal one character at a
 time. They are in the library too, over the standard input and the standard output, and a character

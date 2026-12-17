@@ -14,6 +14,8 @@ by reference: `CCALL` is always written.
 
 ### 5. What is left of the original's channel I/O
 
+Done 2026-12-16 (the ring of buffers): `INBUF(CH,N)` and `OUTBUF(CH,N)` before `LOOKUP`/`ENTER` give the channel N buffers of 1024 bytes (2 by default, as in the original); `INPUT` fills the next of the ring and `OUTPUT` writes the one filled and goes on, word 0 of the header always the buffer in use; `tests/native/ring`.
+
 Done 2026-12-16 (the return values): INPUT and OUTPUT give 0 or -1; LOOKUP, ENTER and RENAME give 0 or -1 minus the TOPS-10 error number chosen from errno (`ERRNR` in `lib/impchan.iml`, `IMPERRNO` from `tools/sysconst.sh`); `tests/native/chanret`.
 
 Done 2026-12-16: the terminal routines of the original (`INCHRW INCHRS INCHWL INCHSL SKPINC SKPINL RESCAN OUTCHR OUTSTR IONEOU CLRBFI CLRBFO`) are in the library (`lib/impcon.iml`; `IMPINWAIT` of the host file asks whether input is waiting: poll on Unix, the pipe, file and console calls on Windows), tested by `tests/native/console` on x86_64, s390x and i386 and under Wine (stdin as a file and as a pipe). The manual explains the channels and these routines in section 2.2.7. The rest below is what is still to do.
