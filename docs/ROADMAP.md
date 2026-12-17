@@ -14,6 +14,8 @@ by reference: `CCALL` is always written.
 
 ### 5. What is left of the original's channel I/O
 
+Done 2026-12-17 (binary mode and devices): mode `14B` is binary mode (records of a count word, the words and a checksum word of 8 bytes, least significant byte first; the checksum is the count plus the words; `INPUT` gives -1 with `20000B` at the end and `40000B` for a bad record: `tests/native/chanbin`); the device `NUL` is the null file and any other device name is the environment variable `IMPDEV_NAME` (a directory if it ends with a slash, else a file or device); `tests/native/chandev`. Of channel I/O only what Unix has no meaning for (`MTAPE`, the date, protection and project-programmer words) is left out.
+
 Done 2026-12-16 (the other calls): `IN`, `OUT` and `RELEA` (the manual's names), `GETCHA` (a channel not set up, 15 down, else -1) and `UGETF` (the first block not used, 1 for an empty file, from the size of the file); `tests/native/chanmore`.
 
 Done 2026-12-16 (the ring of buffers): `INBUF(CH,N)` and `OUTBUF(CH,N)` before `LOOKUP`/`ENTER` give the channel N buffers of 1024 bytes (2 by default, as in the original); `INPUT` fills the next of the ring and `OUTPUT` writes the one filled and goes on, word 0 of the header always the buffer in use; `tests/native/ring`.
@@ -28,10 +30,8 @@ Done 2026-12-16: the terminal routines of the original (`INCHRW INCHRS INCHWL IN
 file and a failed transfer), and dump mode (mode `17B`: `INPUT` and `OUTPUT` take a list of pairs, count and address, ended by a count of 0, and
 move that many words of 8 bytes). `RLEAS` is back and the other `CORE` is in `free.imc`. The test is `tests/native/chan.imp` and `chan2.imp`.
 
-Not provided: binary mode and its checksums (a block of 36 bit words with a count and a checksum word has no file format on a machine with 64
-bit words that a program of the tape could read), the ring of buffers (its links are 18 bit addresses), the devices but `DSK` and `TTY`, and the
-date, protection and project-programmer words of `LOOKUP`, `ENTER` and `RENAME` (a Unix file has none of them that a program could set).
-None of the tape's own programs uses any of these.
+Not provided (the rest is done, above): the date, protection and project-programmer words of `LOOKUP`, `ENTER` and `RENAME` (a Unix file has none of them that a program could set).
+None of the tape's own programs uses it.
 
 Decided (2026-11-11): the rest as far as a program of the tape needs it; the programs of the tape (the compiler's modules) need none of what is
 not provided, so it stays so until a program that does is found.

@@ -223,8 +223,7 @@ comes from the machine and from the runtime library.
   INCHWL, INCHSL, SKPINC, SKPINL, RESCAN, OUTCHR, OUTSTR, IONEOU, CLRBFI, CLRBFO) are routines of the
   runtime library over Unix files and the standard input and output, with one buffer of 1024 bytes to
   a channel and dump mode taking words of 8 bytes where the original had IOWD words. Section 2.2.7
-  explains them. Binary mode and the other devices are not there. PRINT and READ with FILE use Unix
-  files (section 2.2.7).
+  explains them. PRINT and READ with FILE use Unix files (section 2.2.7).
 
 - 14. Numbers and strings are what a C program on a 64-bit machine holds, and not what the PDP-10
   held. The original's representation, for comparison and for history, and the one here:
@@ -991,10 +990,10 @@ A channel is a number from 0 to 15 that stands for one open file. You use it in 
 - 1. `INIT(CH,MODE,DEV,OHDR,IHDR)`
 
 gets channel CH ready for a device, the place the data comes from or goes to. `DSK` is the file
-system and `TTY` the terminal (the standard input and output). MODE is 0 for ordinary bytes (`17B`
-is dump mode, below). OHDR and IHDR are the two buffer headers, explained below: give an array of
-three words for the one you use, and the constant `0` for the other. Never give a constant as a
-header that is used: INIT writes into it.
+system and `TTY` the terminal (the standard input and output); there are `NUL` and devices of your
+own, below. MODE is 0 for ordinary bytes (`17B` is dump mode, below). OHDR and IHDR are the two
+buffer headers, explained below: give an array of three words for the one you use, and the constant
+`0` for the other. Never give a constant as a header that is used: INIT writes into it.
 
 - 2. `LOOKUP(CH,NAME,EXT,0,0)`
 
@@ -1056,6 +1055,10 @@ GETCHA(0)
     any descriptor not in use; -1 if there is none
 UGETF(CH)
     fstat: the size of the file in blocks, plus one
+INIT(CH,14B,...)
+    fread and fwrite of a record: count, words, checksum
+INIT(CH,MODE,'NUL',...)  'LPT' ...
+    /dev/null; any other name from the environment, IMPDEV_LPT
 INBUF(CH,N)  OUTBUF(CH,N)
     setvbuf with a buffer N times as big, used a 1024 byte piece at a time, in turn
 USETI(CH,N)  USETO(CH,N)
@@ -1140,9 +1143,8 @@ examples do, works with any N. The original's ring links, which were 18 bit addr
 word of each buffer, are not there: a program sees only the header. Both calls give 0, -1 for an N
 not from 1 to 255 and -6 for a channel that is not set up.
 
-Not provided: binary mode, devices other than DSK and TTY; and never, because Unix has nothing like
-them, `MTAPE` and the date, protection and project-programmer words of `LOOKUP`, `ENTER` and
-`RENAME`.
+Not provided, because Unix has nothing like them: `MTAPE` and the date, protection and
+project-programmer words of `LOOKUP`, `ENTER` and `RENAME`.
 
 Four more calls. `IN(CH,LIST)` and `OUT(CH,LIST)` are the other names of INPUT and OUTPUT (the
 original's manual has both: the monitor call and the routine), and `RELEA(CH)` is another name of
@@ -1152,6 +1154,31 @@ gives its number, or -1 if all 16 are in use; the C way is to ask `open` for any
 last one, 1 for an empty file (a block is 1024 bytes and the first is 1); like `fstat` and the size
 of the file; -1 for a channel with no file open or for `TTY`. What a program has stored for output
 is not counted until OUTPUT has written it.
+
+Binary mode. `INIT(CH,14B,...)` makes the channel binary: a file of whole records of words. Each
+OUTPUT writes the bytes you stored, made up with zeros to a whole number of words of 8 bytes, as one
+record of three parts: the count N of words, the N words, and a checksum word, each of 8 bytes with
+the least significant byte first, so that a file means the same on every machine. The checksum is N
+plus the N words, wrapped in 64 bits. Each INPUT reads the next record into the buffer and sets the
+count of the header to the 8*N bytes; the words are in the buffer as words of the machine, so a
+program takes them with `[B+(8*I)]` where B is word 0 of the header. At the end of the file INPUT
+gives -1 and sets the bit `20000B`. A record that is cut short, or longer than the 128 words of the
+buffer, or whose checksum is wrong, gives -1 and sets `40000B`, the original's bad-data bit
+(IO.BKT), and the words are in the buffer all the same. A C programmer will find this is `fread` and
+`fwrite` of a length-prefixed, checksummed record.
+
+Devices. The device in INIT is a name of up to 6 letters. `DSK` is the file system (the name and
+extension of LOOKUP and ENTER make the path `NAME.EXT`) and `TTY` the standard files. `NUL` is the
+null device: ENTER and OUTPUT write to nothing, LOOKUP opens something that is always at its end
+(INPUT gives -1), whatever the name. Any other name is looked up in the environment as `IMPDEV_` and
+the name, the way ASSIGN gave a device name its meaning in TOPS-10: if the value ends with a slash,
+the device is that directory and a file NAME.EXT is made there; if not, the value is the path of a
+file, a pipe or a device of the system, and every file of the channel is that. For example, with
+`IMPDEV_LPT=/dev/lp0`, INIT(1,0,'LPT',H,0) and ENTER(1,'X','Y',0,0) write to the printer, and with
+`IMPDEV_WORK=/home/me/work/`, ENTER(1,'A','B',0,0) on a channel of WORK makes /home/me/work/A.B. A
+name that is neither is not there and INIT gives 1. RENAME does nothing to a NUL channel and
+gives -3 (protection failure) for a device that is a file, for those are not to be renamed or
+deleted.
 
 The terminal routines. The original also had calls that talk to the terminal one character at a
 time. They are in the library too, over the standard input and the standard output, and a character

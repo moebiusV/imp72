@@ -309,7 +309,6 @@ mode taking words of 8 bytes where the original had
 .Ic IOWD
 words.
 Section 2.2.7 explains them.
-Binary mode and the other devices are not there.
 .Ic PRINT
 and
 .Ic READ
@@ -1848,7 +1847,9 @@ ready for a device, the place the data comes from or goes to.
 .Li DSK
 is the file system and
 .Li TTY
-the terminal (the standard input and output).
+the terminal (the standard input and output); there are
+.Li NUL
+and devices of your own, below.
 .Ic MODE
 is 0 for ordinary bytes
 .Li "(17B is dump mode, below\&)" .
@@ -1944,6 +1945,10 @@ GETCHA(0)
     any descriptor not in use; -1 if there is none
 UGETF(CH)
     fstat: the size of the file in blocks, plus one
+INIT(CH,14B,...)
+    fread and fwrite of a record: count, words, checksum
+INIT(CH,MODE,'NUL',...)  'LPT' ...
+    /dev/null; any other name from the environment, IMPDEV_LPT
 INBUF(CH,N)  OUTBUF(CH,N)
     setvbuf with a buffer N times as big, used a 1024 byte piece at a time, in turn
 USETI(CH,N)  USETO(CH,N)
@@ -2093,8 +2098,7 @@ Both calls give 0, -1 for an
 .Ar N
 not from 1 to 255 and -6 for a channel that is not set up.
 .Pp
-Not provided: binary mode, devices other than DSK and TTY; and never,
-because Unix has nothing like them,
+Not provided, because Unix has nothing like them:
 .Li MTAPE
 and the date, protection and project-programmer words of
 .Li "LOOKUP, ENTER"
@@ -2133,6 +2137,100 @@ and the size of the file; -1 for a channel with no file open or for
 What a program has stored for output is not counted until
 .Ic OUTPUT
 has written it.
+.Pp
+Binary mode.
+.Li INIT(CH,14B,...\&)
+makes the channel binary: a file of whole records of words.
+Each
+.Ic OUTPUT
+writes the bytes you stored, made up with zeros to a whole number of
+words of 8 bytes, as one record of three parts: the count
+.Ar N
+of words, the
+.Ar N
+words, and a checksum word, each of 8 bytes with the least significant
+byte first, so that a file means the same on every machine.
+The checksum is
+.Ar N
+plus the
+.Ar N
+words, wrapped in 64 bits.
+Each
+.Ic INPUT
+reads the next record into the buffer and sets the count of the header
+to the
+.Li 8*N
+bytes; the words are in the buffer as words of the machine, so a program
+takes them with
+.Li [B+(8*I)\&]
+where
+.Ar B
+is word 0 of the header.
+At the end of the file
+.Ic INPUT
+gives -1 and sets the bit
+.Li 20000B .
+A record that is cut short, or longer than the 128 words of the buffer,
+or whose checksum is wrong, gives -1 and sets
+.Li 40000B ,
+the original’s bad-data bit (IO.BKT), and the words are in the buffer
+all the same.
+A
+.Ar C
+programmer will find this is
+.Li fread
+and
+.Li fwrite
+of a length-prefixed, checksummed record.
+.Pp
+Devices.
+The device in
+.Ic INIT
+is a name of up to 6 letters.
+.Li DSK
+is the file system (the name and extension of
+.Ic LOOKUP
+and
+.Ic ENTER
+make the path
+.Li NAME.EXT )
+and
+.Li TTY
+the standard files.
+.Li NUL
+is the null device:
+.Ic ENTER
+and
+.Ic OUTPUT
+write to nothing,
+.Ic LOOKUP
+opens something that is always at its end
+.Li "(INPUT gives \-1\&)" ,
+whatever the name.
+Any other name is looked up in the environment as
+.Li IMPDEV_
+and the name, the way
+.Ic ASSIGN
+gave a device name its meaning in TOPS-10: if the value ends with a
+slash, the device is that directory and a file NAME.EXT is made there;
+if not, the value is the path of a file, a pipe or a device of the system,
+and every file of the channel is that.
+For example, with
+.Li "IMPDEV_LPT=/dev/lp0, INIT(1,0,\(aqLPT\(aq,H,0\&)"
+and
+.Li ENTER(1,\(aqX\(aq,\(aqY\(aq,0,0\&)
+write to the printer, and with
+.Li "IMPDEV_WORK=/home/me/work/, ENTER(1,\(aqA\(aq,\(aqB\(aq,0,0\&)"
+on a channel of
+.Ic WORK
+makes
+.Li /home/me/work/A.B .
+A name that is neither is not there and
+.Ic INIT
+gives 1.
+.Ic RENAME
+does nothing to a NUL channel and gives -3 (protection failure) for
+a device that is a file, for those are not to be renamed or deleted.
 .Pp
 The terminal routines.
 The original also had calls that talk to the terminal one character

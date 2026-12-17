@@ -147,6 +147,7 @@ The tape's manual (`decus/imp.rno`, near line 3586) documents these routines; `l
 | RELEA (the manual) / RLEAS (the tape's `impm.imc`) | `RELEAS` is the library's; `RLEAS` in `src/impm.imc` calls it; `RELEA` is the manual's name for it (added 2026-12-16) |
 | INBUF, OUTBUF | yes, 2026-12-16: a ring of N buffers (`CHK`, `CHR`, `CHCUR`, `CHNEXT` in `lib/impchan.iml`; `tests/native/ring`) |
 | IN, OUT, RELEA, GETCHA, UGETF | yes, 2026-12-16 (`tests/native/chanmore`) |
+| binary mode (14B), the devices NUL and IMPDEV_NAME | yes, 2026-12-17 (`tests/native/chanbin`, `chandev`) |
 | OPEN, MTAPE | missing |
 | INCHRW, INCHRS, INCHWL, INCHSL, SKPINC, SKPINL, RESCAN, OUTCHR, OUTSTR, IONEOU, CLRBFI, CLRBFO | yes, in `lib/impcon.iml` (GETLCH and SETLCH are not). Before 2026-12-16: only OUTCHR, OUTSTR, INCHWL, and in the compiler's own module (`src/impm.imc`), not in `libimp.a`: a program that links the library cannot call them |
 

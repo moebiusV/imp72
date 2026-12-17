@@ -116,6 +116,8 @@ echo "SUBR SCRESV(Z) IS $resv;                    # HOW MUCH OF IT IS RESERVED, 
 echo "SUBR SCRTLD(Z) IS $rtld;                              # RTLD_DEFAULT #"
 case $os in linux) errsym=__errno_location ;; freebsd|darwin) errsym=__error ;; windows) errsym=_errno ;; *) errsym=__errno ;; esac      # (where the C library keeps errno)
 echo "SUBR IMPERRNO(Z) IS (X ARE LOCAL; X:=0; CCALL memcpy(LOC(X)+(SCBE(0)*4),CCALL $errsym(),4); X);          # THE VALUE OF ERRNO (AN INT: ITS BYTES ARE THE LOW ONES OF THE WORD WHATEVER THE BYTE ORDER) #"
+case $os in windows) nul=NUL ;; *) nul=/dev/null ;; esac
+echo "SUBR IMPNULL(Z) IS LOC('$nul');                      # THE NAME OF THE NULL FILE (THE DEVICE NUL) #"
 echo "SUBR SCDNAME(Z) IS $dname;                            # OFFSET OF D_NAME IN A STRUCT DIRENT #"
 echo "SUBR SCDL(Z) IS $dl;                                 # DL_ITERATE_PHDR AND DLADDR (NOT ON MACOS) #"
 echo "SUBR IMPHOSTOS(Z) IS LOC('$os');"
