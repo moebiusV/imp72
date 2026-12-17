@@ -25,7 +25,7 @@
 
 static char *src;                   /* the whole input file */
 static size_t srclen, srcpos;
-static int syn, ins, p1, p2;      /* in a syntax statement, between the " of a semantic string, and the kinds of the last two tokens (src/lex.imc TKSTATE) */
+static int syn, sem, ins, p1, p2;  /* in a syntax statement, in the semantic part of it, between the " of a semantic string, and the kinds of the last two tokens (src/lex.imc TKSTATE) */
 static int dead;                  /* a backslash-zero has ended the C string being read */
 static int fc, nc;                /* the first character and the length of a name being read: R followed by a string is a number (rstr) */
 
@@ -147,7 +147,7 @@ lexin(const char *path)
     pc = 0;
     pct = 0;
     skip = 0;
-    syn = ins = p1 = p2 = 0;
+    syn = sem = ins = p1 = p2 = 0;
     return 0;
 }
 
@@ -256,12 +256,14 @@ tkstate(void)
         k = 1;
     else if (b0 == '=')
         k = 2;
-    if (k == 2 && p1 == 1 && p2 == 1)
-        syn = 1;
-    if (b0 == ';' && ins == 0)
-        syn = 0;
-    if (b0 == '%' && ins == 0)
-        syn = 0;
+    if (k == 2 && p1 == 1 && p2 == 1 && ins == 0) {         /* the first ::= begins the syntax part, the second the semantic part */
+        if (syn == 0)
+            syn = 1;
+        else
+            sem = 1;
+    }
+    if ((b0 == ';' || b0 == '%') && ins == 0)
+        syn = sem = 0;
     p2 = p1;
     p1 = k;
 }
@@ -500,9 +502,10 @@ t5:     nextchar();
         goto lx;
     }
     if (c == '"') {
-        if (syn)
-            ins = !ins;
-        else if (lastc < '0' || lastc > '9') {      /* (a " after a digit is the exponent of a real: 3.27"-5) */
+        if (syn) {
+            if (sem)                        /* a " opens or closes a semantic string only in the semantic part; in the syntax part it is a token of its own (<NAM> ::= NAM";) */
+                ins = !ins;
+        } else if (lastc < '0' || lastc > '9') {      /* (a " after a digit is the exponent of a real: 3.27"-5) */
             cstr();
             if (toklen == 1) {              /* "" is the constant 0, as '' is */
                 toklen = 0;

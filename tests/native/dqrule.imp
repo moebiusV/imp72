@@ -1,0 +1,6 @@
+ <ST> ::= QQONE " ::= "A:=1";
+A IS 1 LONG;
+PRINT STG 0,"C string after a syntax rule with one stray quote",/;
+PRINT STG 0,"and a second\tone",/;
+FINI(0)
+%%
