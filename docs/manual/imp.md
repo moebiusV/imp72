@@ -1063,6 +1063,10 @@ INIT(CH,0,'MTA0',...)
     tar tf, tar xOf, tar rf of the file named by IMPDEV_MTA0
 MTAPE(CH,1)  MTAPE(CH,3)
     start again at the first member; finish the member being written
+OPEN(CH,ARY)
+    INIT, with the mode, device and header addresses in an array
+GETLCH(0)  SETLCH(V)
+    tcgetattr and tcsetattr (echo, ICANON, ISIG) and ioctl TIOCGWINSZ
 INBUF(CH,N)  OUTBUF(CH,N)
     setvbuf with a buffer N times as big, used a 1024 byte piece at a time, in turn
 USETI(CH,N)  USETO(CH,N)
@@ -1210,6 +1214,14 @@ pax. `MTAPE` knows 0 (wait: nothing to wait for), 1 (rewind) and 3 (write an end
 function gives -1, and a channel that is not a tape -6. The files are those of GNU tar and bsdtar:
 tests/tape has tar read what the tape writes, and the tape read what tar makes, in every kind.
 
+`OPEN(CH,ARY)` is INIT with its arguments in an array of three words, as the original has it: word 0
+is the mode, word 1 the name of the device (up to 6 letters, in the word, as a string constant is:
+`ARY[1]:='DSK'`), and word 2 the address of an array of two words that are the addresses of the
+output header and of the input header, 0 for none. (The original packed the two addresses in the
+halves of one word, which a 64 bit address does not fit.) It gives 0, or -1 if the device or the
+channel is not there. A call with the header of a direction left out is fine as long as that
+direction is not used: OUTPUT on a channel with no output header gives -1.
+
 The terminal routines. The original also had calls that talk to the terminal one character at a
 time. They are in the library too, over the standard input and the standard output, and a character
 is a byte. A terminal is in line mode: what you type reaches the program only when you end the line,
@@ -1256,6 +1268,20 @@ standard output, in step with PRINT, and at once.
 throw away what has been typed and not read, and write out what has not been written. They read the
 input from file descriptor 0 themselves, so a program uses them or READ and the channel TTY, not
 both on the same input.
+
+The terminal as the system has it. `GETLCH(0)` gives the characteristics of the terminal of the
+program as one word (the original also took the number of another line; there is one terminal here
+and the argument is not used): bit 0 is set for a terminal, and the whole word is 0 if the standard
+input is a file or a pipe; bit 1 is echo, bit 2 is line mode (the system edits a line and hands it
+over when it is ended, as INCHRW and INCHWL expect), bit 3 is the interrupt characters (control-C
+and the like); the columns of the window are in bits 8 to 23 and the rows in bits 24 to 39, 0 if the
+system does not say. `SETLCH(V)` sets echo, line mode and the interrupt characters from bits 1, 2
+and 3 of V and leaves everything else of the terminal as it is; it gives 0, or -1 if the standard
+input is not a terminal. With bit 2 clear a character is handed over as it is typed, with no need
+for the line to end: `SETLCH(8)` (no echo, no line mode) is the way to read a key. These are
+`tcgetattr`, `tcsetattr` and the `TIOCGWINSZ` request of `ioctl` of the system (the console
+functions on Windows), not the bits of TOPS-10, and a program should put the terminal back as it
+found it (GETLCH first, SETLCH with the bits it got when it is done).
 
 #### 2.2.8: Declarations; DATA and REMOTE statements.
 

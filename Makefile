@@ -95,6 +95,7 @@ check-run:
 	$(MAKE) -C stage0 check CC="$(CC)" CFLAGS="-std=c99 -pedantic $(CFLAGS) $$sf" LDFLAGS="$(LDFLAGS)" LLVMCFLAGS="$$lf" LLVMLIBS="$$ll" LLVMOBJS="$$lo" LLVMBINDIRDEF="$$bdd"
 	sh tests/native/run.sh
 	sh tests/tape/run.sh
+	sh tests/tty/run.sh
 	sh tests/oracle/run.sh
 	sh tests/ieee/run.sh
 	sh tests/direct/run.sh

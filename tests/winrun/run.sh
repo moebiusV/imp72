@@ -42,7 +42,7 @@ fail=0 ran=0
 echo "== winrun $triple"
 sh tools/mkrt.sh $triple $out/rt >$out/mkrt.log 2>&1 || { echo "FAILED: winrun: libimp.a for $triple" >&2; tail -5 $out/mkrt.log >&2; exit 1; }
 # (left out: structs calls strptime, cdecl htonl (ws2_32) and cdecl2 the ctype functions with values the C library of Windows treats otherwise, extcall environ: C functions that Windows lacks or has another way)
-progs="console hello chars names bytes algo basic case callind gotoconst gotomain printorder features callback cmath datasym fltwide io realffi chan chan2 cstring rconst sixbit counted utf8ops initmain"
+progs="console hello chars names bytes algo basic case callind gotoconst gotomain printorder features callback cmath datasym fltwide io realffi chan chan2 chanopen cstring rconst sixbit counted utf8ops initmain"
 list=
 for n in $progs; do
     [ -f tests/native/$n.imp ] && [ ! -f tests/native/${n}_main.c ] && list="$list tests/native/$n.imp:tests/native/$n.out"
