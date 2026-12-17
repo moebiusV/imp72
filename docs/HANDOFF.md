@@ -151,7 +151,7 @@ The tape's manual (`decus/imp.rno`, near line 3586) documents these routines; `l
 
 What I would build, in this order (each with a test and a manual entry; no stubs, a routine is real or absent):
 
-1. **The console routines in the library** (`lib/impcon.iml`): INCHRW, INCHRS, INCHWL, INCHSL, SKPINC, SKPINL,
+1. **DONE 2026-12-16: the console routines in the library** (`lib/impcon.iml`; see ROADMAP 5; the compiler keeps its own copies in `src/impm.imc`: they write to the standard error and read through the C library, which the library's do not): INCHRW, INCHRS, INCHWL, INCHSL, SKPINC, SKPINL,
    OUTCHR, OUTSTR, IONEOU, CLRBFI, CLRBFO, RESCAN over file descriptors 0 and 1 (`poll`/`read`; line mode through
    the C library), moved out of `src/impm.imc`'s private copies so the compiler uses the library's. (On Windows these
    need `_kbhit`/`_getch` or the console API in `lib/imphost-win.iml`'s neighbour.)

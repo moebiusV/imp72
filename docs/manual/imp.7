@@ -291,25 +291,31 @@ marks.
 Section 3.1.2.
 .It 13.
 The original’s channel input and output
-.Li "(INIT, LOOKUP, ENTER, INPUT, OUTPUT, CLOSE, RENAME, RELEAS\&)"
-are routines over Unix files with one buffer of 1024 bytes to a channel,
-and dump mode (mode
-.Li 17B )
-with a list of pairs count, address of words of 8 bytes where the original
-had
-.Li IOWD
-words;
-.Li "USETI, USETO"
-and the status of a channel
-.Li "(GETSTS, SETSTS, STATZ, STATO\&)"
-are there; binary mode, the ring of buffers and the other devices are
-not.
+.Pf \&( Ic INIT ,
+.Ic LOOKUP ,
+.Ic ENTER ,
+.Ic INPUT ,
+.Ic OUTPUT ,
+.Ic CLOSE ,
+.Ic RENAME ,
+.Ic RELEAS ,
+.Ic USETI ,
+.Ic USETO ,
+the status routines and dump mode) and its terminal routines
+.Li "(INCHRW, INCHRS, INCHWL, INCHSL, SKPINC, SKPINL, RESCAN, OUTCHR, OUTSTR, IONEOU, CLRBFI, CLRBFO\&)"
+are routines of the runtime library over Unix files and the standard
+input and output, with one buffer of 1024 bytes to a channel and dump
+mode taking words of 8 bytes where the original had
+.Ic IOWD
+words.
+Section 2.2.7 explains them.
+The ring of buffers, binary mode and the other devices are not there.
 .Ic PRINT
 and
 .Ic READ
 with
 .Ic FILE
-use Unix files (Section 2.2.7).
+use Unix files (section 2.2.7).
 .It 14.
 Numbers and strings are what a
 .Ar C
@@ -1822,58 +1828,233 @@ This specification, unlike the others, affects all output files, not
 just the current one.
 .Pp
 Channel input and output.
-The monitor calls of TOPS-10 that the original’s programs make for a
-file without
 .Ic PRINT
 and
 .Ic READ
-are routines of the runtime library over Unix files:
-.Li INIT(CH,MODE,DEV,OHDR,IHDR\&)
-makes the channel
-.Li CH
-(0 to 15) for the device
-.Li "DEV, DSK"
-the file system or
+are the easy way to use files.
+The original also had a lower level, the one its own compiler was written
+with: channels.
+In TOPS-10 the program asked the monitor (the operating system) for
+each step with a monitor call; here every one of those calls is a routine
+of the runtime library, over Unix files, and the names and the order
+are the original’s.
+.Pp
+A channel is a number from 0 to 15 that stands for one open file.
+You use it in four steps.
+.It 1\&. Li INIT(CH,MODE,DEV,OHDR,IHDR\&)
+gets channel
+.Ic CH
+ready for a device, the place the data comes from or goes to.
+.Li DSK
+is the file system and
 .Li TTY
-the standard files, with the buffer headers
-.Li OHDR
-for output and
-.Li IHDR
-for input
-.Li "(0 for the one not used); LOOKUP(CH,NAME,EXT,X,Y\&)"
-opens the file
-.Li NAME.EXT
-for input and
-.Li ENTER(CH,NAME,EXT,X,Y\&)
-makes it for output, each true if it cannot;
-.Li INPUT(CH\&)
-reads the next buffer and is true at the end of the file;
-.Li OUTPUT(CH\&)
-writes what the program has stored;
-.Li CLOSE(CH\&)
-writes the rest and closes the file;
-.Li RELEAS(CH\&)
-closes it without writing; and
-.Li RENAME(CH,NAME,EXT\&)
-renames the file of the channel, or deletes it when
-.Li NAME
+the terminal (the standard input and output).
+.Ic MODE
+is 0 for ordinary bytes
+.Li "(17B is dump mode, below\&)" .
+.Ic OHDR
+and
+.Ic IHDR
+are the two buffer headers, explained below: give an array of three
+words for the one you use, and the constant
+.Li 0
+for the other.
+Never give a constant as a header that is used:
+.Ic INIT
+writes into it.
+.It 2\&. Li LOOKUP(CH,NAME,EXT,0,0\&)
+.It Li ENTER(CH,NAME,EXT,0,0\&)
+.Ic LOOKUP
+opens the file NAME.EXT that is already there, to read it.
+.Ic ENTER
+makes the file NAME.EXT, to write it (an old file of that name is replaced).
+Each is true (not 0) if it cannot do it.
+The last two arguments were the original’s protection and project-programmer
+number, which Unix has no use for: give 0.
+.It 3\&. Li INPUT(CH\&)
+.It Li OUTPUT(CH\&)
+.Ic INPUT
+reads the next 1024 bytes of the file into the channel’s buffer, and
+is true when there is no more.
+.Ic OUTPUT
+writes what you have put in the buffer.
+.It 4\&. Li CLOSE(CH\&)
+.It Li RELEAS(CH\&)
+.It Li RENAME(CH,NAME,EXT\&)
+.Ic CLOSE
+writes what is left and closes the file.
+.Ic RELEAS
+closes it without writing.
+.Ic RENAME
+gives the file of the channel another name, or deletes it when
+.Ic NAME
 is 0.
-The program takes the bytes itself: the header has three words, the
-address of the buffer of 1024 bytes, the byte pointer (of the byte before
-the next, for
+The channel stays set up, so the next
+.Ic LOOKUP
+or
+.Ic ENTER
+on it opens another file.
+.Pp
+The buffer and its header.
+No data passes in the arguments.
+The library keeps a buffer of 1024 bytes for the channel, and you take
+the bytes out of it or put them into it yourself.
+The header, the array you gave to
+.Ic INIT ,
+has three words that say where you are in the buffer:
+.It Li "word 0"
+the address of the buffer.
+.It Li "word 1"
+the byte pointer.
+It points at the byte before the next one, because
 .Li <+P>
-advances the pointer first) and the count, the bytes left to read or
-the room left to write.
-A program reads with the count decremented before each byte, calling
-.Li INPUT
-when it is 0 or less, and writes with the pointer and the count kept
-up to date, calling
-.Li OUTPUT
-when the buffer is full.
-The original’s ring of buffers is not used, and dump mode, binary mode,
-the devices other than these,
-.Li "USETI, USETO"
-and the status bits are not provided.
+moves the pointer on first and then reads or writes.
+.It Li "word 2"
+the count: the bytes left to read, or the room left to write.
+.Pp
+To read, take the count down by one before each byte, and call
+.Ic INPUT
+when it has reached 0 or less
+.Li "(INPUT refills the buffer, the pointer and the count\&)" ;
+then take the byte with the pointer.
+To write, put the byte in, move the pointer on, take the count down,
+and call
+.Ic OUTPUT
+when the buffer is full; at the end call
+.Ic CLOSE ,
+which writes the last part.
+Here is a program that writes the five bytes of
+.Ic HELLO
+to a file, reads them back one at a time, and deletes the file:
+.Bd -literal -offset indent
+H IS 3 LONG;
+G IS 3 LONG;
+Q,R,C,N ARE 1 LONG;
+INIT(0,0,'DSK',H,'0');
+ENTER(0,'DEMO','TMP',0,0) => (PRINT STG 0,'CANNOT MAKE THE FILE',/; FINI(0));
+Q:=H[1];
+R:=BYTEP 'HELLO'<7,36>;
+WHILE (C:=<+R>) NE 0 DO (<+Q>:=C; H[2]:=H[2]-1);
+H[1]:=Q;
+OUTPUT(0);
+CLOSE(0);
+INIT(1,0,'DSK','0',G);
+LOOKUP(1,'DEMO','TMP',0,0) => (PRINT STG 0,'CANNOT READ THE FILE',/; FINI(0));
+N:=0;
+RD1: (G[2]:=G[2]-1) LE 0 => INPUT(1) => GO TO RD2;
+     Q:=G[1]; C:=<+Q>; G[1]:=Q;
+     N:=N+1; PRINT STG 0,'BYTE ',IGR 0,C,/;
+     GO TO RD1;
+RD2: RENAME(1,0,0);
+CLOSE(1);
+PRINT STG 0,'READ ',IGR 0,N,STG 0,' BYTES',/;
+FINI(0)
+%%
+.Ed
+It prints
+.Ic BYTE
+72, 69, 76, 76 and 79, and
+.Ic READ
+5
+.Ic BYTES .
+.Pp
+More of the channel routines.
+The status of a channel is a word of bits, those of TOPS-10:
+.Li GETSTS(CH\&)
+is the word,
+.Li SETSTS(CH,BITS\&)
+sets it,
+.Li STATZ(CH,MASK\&)
+is 1 if none of the bits of
+.Ic MASK
+is set, and
+.Li STATO(CH,MASK\&)
+is 1 if some are.
+.Li 20000B
+is the end of the file, which
+.Ic INPUT
+sets when it finds no more, and
+.Li 200000B
+is a write that failed.
+.Li USETI(CH,N\&)
+and
+.Li USETO(CH,N\&)
+make the next
+.Ic INPUT
+or
+.Ic OUTPUT
+work on block
+.Ar N
+of the file, 1 being the first (a block is the 1024 bytes of the buffer).
+In dump mode
+.Li "(MODE 17B in INIT) INPUT(CH,LIST\&)"
+and
+.Li OUTPUT(CH,LIST\&)
+move whole words of 8 bytes straight between the file and your variables,
+with no buffer:
+.Ic LIST
+is an array of pairs, a count of words and the address they go to or
+come from, ended by a count of 0.
+.Pp
+Not provided: the ring of buffers
+.Li "(INBUF, OUTBUF\&)" ,
+binary mode, devices other than DSK and TTY,
+.Li "IN, OUT, GETCHA"
+and
+.Li UGETF ;
+and never, because Unix has nothing like them,
+.Li MTAPE
+and the date, protection and project-programmer words of
+.Li "LOOKUP, ENTER"
+and
+.Li RENAME .
+.Pp
+The terminal routines.
+The original also had calls that talk to the terminal one character
+at a time.
+They are in the library too, over the standard input and the standard
+output, and a character is a byte.
+A terminal is in line mode: what you type reaches the program only when
+you end the line, so a character counts as typed when its line has been
+ended.
+An input that is a file or a pipe is always ready. -1 is the end of
+the input.
+.It Li INCHRW(0\&)
+the next character, waiting for one.
+.Li INCHWL(0\&)
+is the same, waiting until the line it is in has been ended; on a terminal
+the two are alike.
+.It Li INCHRS(0\&)
+.It Li INCHSL(0\&)
+the same without waiting: the next character, or -1 if none has been
+typed
+.Li "(INCHSL: if no line has been ended\&)" .
+.It Li SKPINC(0\&)
+.It Li SKPINL(0\&)
+-1 if a character (a whole line) has been typed, else 0, and nothing
+is read.
+.It Li RESCAN(BIT\&)
+puts the last line that was read through its end back in front of the
+input, to be read again (the original used it to read again the command
+line the program was started with).
+If
+.Ic BIT
+is 1 the value is -1 when there is no such line.
+.It Li OUTCHR(CHAR\&)
+.It Li IONEOU(CHAR\&)
+.It Li OUTSTR(\(aqTEXT\(aq\&)
+write a character, the same with 8 bits (alike here: a byte is a byte),
+and a string, to the standard output, in step with
+.Ic PRINT ,
+and at once.
+.It Li CLRBFI(0\&)
+.It Li CLRBFO(0\&)
+throw away what has been typed and not read, and write out what has
+not been written.
+They read the input from file descriptor 0 themselves, so a program
+uses them or
+.Ic READ
+and the channel TTY, not both on the same input.
 .El
 .Ss "2.2.8 Declarations; DATA and REMOTE statements"
 .Bl -tag -width 15n -compact

@@ -24,7 +24,8 @@ for p in tests/native/*.imp; do
         $driver -o $out/$n "$p" \
             || { echo "FAILED: $n: impstage0" >&2; fail=1; continue; }
     fi
-    $out/$n >$out/$n.got || { echo "FAILED: $n: run" >&2; fail=1; continue; }
+    inf=/dev/null; [ -f tests/native/$n.in ] && inf=tests/native/$n.in           # (the input of the program: none, else NAME.in)
+    $out/$n <$inf >$out/$n.got || { echo "FAILED: $n: run" >&2; fail=1; continue; }
     rm -f IOTEST.TMP
     cmp -s $out/$n.got tests/native/$n.out \
         || { diff $out/$n.got tests/native/$n.out; echo "FAILED: $n: output" >&2; fail=1; continue; }

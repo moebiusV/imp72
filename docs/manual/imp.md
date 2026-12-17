@@ -218,12 +218,13 @@ comes from the machine and from the runtime library.
 - 12. The terminal is a Unix one: The interactive mode prompts and speaks on the standard error,
   takes a tab for a blank, ends with Control-D, and quotes a name with `!` marks. Section 3.1.2.
 
-- 13. The original's channel input and output (`INIT`, `LOOKUP`, `ENTER`, `INPUT`, `OUTPUT`,
-  `CLOSE`, `RENAME`, `RELEAS`) are routines over Unix files with one buffer of 1024 bytes to a
-  channel, and dump mode (mode `17B`) with a list of pairs count, address of words of 8 bytes where
-  the original had `IOWD` words; `USETI`, `USETO` and the status of a channel (`GETSTS`, `SETSTS`,
-  `STATZ`, `STATO`) are there; binary mode, the ring of buffers and the other devices are not. PRINT
-  and READ with FILE use Unix files (Section 2.2.7).
+- 13. The original's channel input and output (INIT, LOOKUP, ENTER, INPUT, OUTPUT, CLOSE, RENAME,
+  RELEAS, USETI, USETO, the status routines and dump mode) and its terminal routines (INCHRW, INCHRS,
+  INCHWL, INCHSL, SKPINC, SKPINL, RESCAN, OUTCHR, OUTSTR, IONEOU, CLRBFI, CLRBFO) are routines of the
+  runtime library over Unix files and the standard input and output, with one buffer of 1024 bytes to
+  a channel and dump mode taking words of 8 bytes where the original had IOWD words. Section 2.2.7
+  explains them. The ring of buffers, binary mode and the other devices are not there. PRINT and READ
+  with FILE use Unix files (section 2.2.7).
 
 - 14. Numbers and strings are what a C program on a 64-bit machine holds, and not what the PDP-10
   held. The original's representation, for comparison and for history, and the one here:
@@ -980,22 +981,157 @@ instead of being left blank. Thus, for example, FILL '0' causes leading zeros to
 ' (or FILL 0) restores blanks. This specification, unlike the others, affects all output files, not
 just the current one.
 
-Channel input and output. The monitor calls of TOPS-10 that the original's programs make for a file
-without PRINT and READ are routines of the runtime library over Unix files:
-`INIT(CH,MODE,DEV,OHDR,IHDR)` makes the channel `CH` (0 to 15) for the device `DEV`, `DSK` the file
-system or `TTY` the standard files, with the buffer headers `OHDR` for output and `IHDR` for input
-(`0` for the one not used); `LOOKUP(CH,NAME,EXT,X,Y)` opens the file `NAME.EXT` for input and
-`ENTER(CH,NAME,EXT,X,Y)` makes it for output, each true if it cannot; `INPUT(CH)` reads the next
-buffer and is true at the end of the file; `OUTPUT(CH)` writes what the program has stored;
-`CLOSE(CH)` writes the rest and closes the file; `RELEAS(CH)` closes it without writing; and
-`RENAME(CH,NAME,EXT)` renames the file of the channel, or deletes it when `NAME` is 0. The program
-takes the bytes itself: the header has three words, the address of the buffer of 1024 bytes, the
-byte pointer (of the byte before the next, for `<+P>` advances the pointer first) and the count, the
-bytes left to read or the room left to write. A program reads with the count decremented before each
-byte, calling `INPUT` when it is 0 or less, and writes with the pointer and the count kept up to
-date, calling `OUTPUT` when the buffer is full. The original's ring of buffers is not used, and dump
-mode, binary mode, the devices other than these, `USETI`, `USETO` and the status bits are not
-provided.
+Channel input and output. PRINT and READ are the easy way to use files. The original also had a
+lower level, the one its own compiler was written with: channels. In TOPS-10 the program asked the
+monitor (the operating system) for each step with a monitor call; here every one of those calls is a
+routine of the runtime library, over Unix files, and the names and the order are the original's.
+
+A channel is a number from 0 to 15 that stands for one open file. You use it in four steps.
+
+- 1. `INIT(CH,MODE,DEV,OHDR,IHDR)`
+
+gets channel CH ready for a device, the place the data comes from or goes to. `DSK` is the file
+system and `TTY` the terminal (the standard input and output). MODE is 0 for ordinary bytes (`17B`
+is dump mode, below). OHDR and IHDR are the two buffer headers, explained below: give an array of
+three words for the one you use, and the constant `0` for the other. Never give a constant as a
+header that is used: INIT writes into it.
+
+- 2. `LOOKUP(CH,NAME,EXT,0,0)`
+
+- `ENTER(CH,NAME,EXT,0,0)`
+
+LOOKUP opens the file NAME.EXT that is already there, to read it. ENTER makes the file NAME.EXT, to
+write it (an old file of that name is replaced). Each is true (not 0) if it cannot do it. The last
+two arguments were the original's protection and project-programmer number, which Unix has no use
+for: give 0.
+
+- 3. `INPUT(CH)`
+
+- `OUTPUT(CH)`
+
+INPUT reads the next 1024 bytes of the file into the channel's buffer, and is true when there is no
+more. OUTPUT writes what you have put in the buffer.
+
+- 4. `CLOSE(CH)`
+
+- `RELEAS(CH)`
+
+- `RENAME(CH,NAME,EXT)`
+
+CLOSE writes what is left and closes the file. RELEAS closes it without writing. RENAME gives the
+file of the channel another name, or deletes it when NAME is 0. The channel stays set up, so the
+next LOOKUP or ENTER on it opens another file.
+
+The buffer and its header. No data passes in the arguments. The library keeps a buffer of 1024 bytes
+for the channel, and you take the bytes out of it or put them into it yourself. The header, the
+array you gave to INIT, has three words that say where you are in the buffer:
+
+- word 0
+
+the address of the buffer.
+
+- word 1
+
+the byte pointer. It points at the byte before the next one, because `<+P>` moves the pointer on
+first and then reads or writes.
+
+- word 2
+
+the count: the bytes left to read, or the room left to write.
+
+To read, take the count down by one before each byte, and call INPUT when it has reached 0 or less
+(INPUT refills the buffer, the pointer and the count); then take the byte with the pointer. To
+write, put the byte in, move the pointer on, take the count down, and call OUTPUT when the buffer is
+full; at the end call CLOSE, which writes the last part. Here is a program that writes the five
+bytes of HELLO to a file, reads them back one at a time, and deletes the file:
+
+```
+H IS 3 LONG;
+G IS 3 LONG;
+Q,R,C,N ARE 1 LONG;
+INIT(0,0,'DSK',H,'0');
+ENTER(0,'DEMO','TMP',0,0) => (PRINT STG 0,'CANNOT MAKE THE FILE',/; FINI(0));
+Q:=H[1];
+R:=BYTEP 'HELLO'<7,36>;
+WHILE (C:=<+R>) NE 0 DO (<+Q>:=C; H[2]:=H[2]-1);
+H[1]:=Q;
+OUTPUT(0);
+CLOSE(0);
+INIT(1,0,'DSK','0',G);
+LOOKUP(1,'DEMO','TMP',0,0) => (PRINT STG 0,'CANNOT READ THE FILE',/; FINI(0));
+N:=0;
+RD1: (G[2]:=G[2]-1) LE 0 => INPUT(1) => GO TO RD2;
+     Q:=G[1]; C:=<+Q>; G[1]:=Q;
+     N:=N+1; PRINT STG 0,'BYTE ',IGR 0,C,/;
+     GO TO RD1;
+RD2: RENAME(1,0,0);
+CLOSE(1);
+PRINT STG 0,'READ ',IGR 0,N,STG 0,' BYTES',/;
+FINI(0)
+%%
+```
+
+It prints BYTE 72, 69, 76, 76 and 79, and READ 5 BYTES.
+
+More of the channel routines. The status of a channel is a word of bits, those of TOPS-10:
+`GETSTS(CH)` is the word, `SETSTS(CH,BITS)` sets it, `STATZ(CH,MASK)` is 1 if none of the bits of
+MASK is set, and `STATO(CH,MASK)` is 1 if some are. `20000B` is the end of the file, which INPUT
+sets when it finds no more, and `200000B` is a write that failed. `USETI(CH,N)` and `USETO(CH,N)`
+make the next INPUT or OUTPUT work on block N of the file, 1 being the first (a block is the 1024
+bytes of the buffer). In dump mode (MODE `17B` in INIT) INPUT(CH,LIST) and OUTPUT(CH,LIST) move
+whole words of 8 bytes straight between the file and your variables, with no buffer: LIST is an
+array of pairs, a count of words and the address they go to or come from, ended by a count of 0.
+
+Not provided: the ring of buffers (`INBUF`, `OUTBUF`), binary mode, devices other than DSK and TTY,
+`IN`, `OUT`, `GETCHA` and `UGETF`; and never, because Unix has nothing like them, `MTAPE` and the
+date, protection and project-programmer words of `LOOKUP`, `ENTER` and `RENAME`.
+
+The terminal routines. The original also had calls that talk to the terminal one character at a
+time. They are in the library too, over the standard input and the standard output, and a character
+is a byte. A terminal is in line mode: what you type reaches the program only when you end the line,
+so a character counts as typed when its line has been ended. An input that is a file or a pipe is
+always ready. -1 is the end of the input.
+
+- `INCHRW(0)`
+
+the next character, waiting for one. `INCHWL(0)` is the same, waiting until the line it is in has
+been ended; on a terminal the two are alike.
+
+- `INCHRS(0)`
+
+- `INCHSL(0)`
+
+the same without waiting: the next character, or -1 if none has been typed (INCHSL: if no line has
+been ended).
+
+- `SKPINC(0)`
+
+- `SKPINL(0)`
+
+-1 if a character (a whole line) has been typed, else 0, and nothing is read.
+
+- `RESCAN(BIT)`
+
+puts the last line that was read through its end back in front of the input, to be read again (the
+original used it to read again the command line the program was started with). If BIT is 1 the value
+is -1 when there is no such line.
+
+- `OUTCHR(CHAR)`
+
+- `IONEOU(CHAR)`
+
+- `OUTSTR('TEXT')`
+
+write a character, the same with 8 bits (alike here: a byte is a byte), and a string, to the
+standard output, in step with PRINT, and at once.
+
+- `CLRBFI(0)`
+
+- `CLRBFO(0)`
+
+throw away what has been typed and not read, and write out what has not been written. They read the
+input from file descriptor 0 themselves, so a program uses them or READ and the channel TTY, not
+both on the same input.
 
 #### 2.2.8: Declarations; DATA and REMOTE statements.
 

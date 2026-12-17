@@ -14,6 +14,8 @@ by reference: `CCALL` is always written.
 
 ### 5. What is left of the original's channel I/O
 
+Done 2026-12-16: the terminal routines of the original (`INCHRW INCHRS INCHWL INCHSL SKPINC SKPINL RESCAN OUTCHR OUTSTR IONEOU CLRBFI CLRBFO`) are in the library (`lib/impcon.iml`; `IMPINWAIT` of the host file asks whether input is waiting: poll on Unix, the pipe, file and console calls on Windows), tested by `tests/native/console` on x86_64, s390x and i386 and under Wine (stdin as a file and as a pipe). The manual explains the channels and these routines in section 2.2.7. The rest below is what is still to do.
+
 `INIT`, `LOOKUP`, `ENTER`, `INPUT`, `OUTPUT`, `CLOSE`, `RENAME` and `RELEAS` are in `lib/impchan.iml`: the monitor calls of TOPS-10 as routines over
 `FILE *`, one buffer of 1024 bytes to a channel, a header of three words (the buffer, the byte pointer, the count). Added since: `USETI` and `USETO`
 (an `fseek` to a block of 1024 bytes), the status of a channel (`GETSTS`, `SETSTS`, `STATZ`, `STATO`, with the bits of TOPS-10 for the end of the
