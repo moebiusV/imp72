@@ -114,6 +114,8 @@ echo "SUBR SCPROT0(Z) IS $prot0;                             # THE PROTECTION TH
 echo "SUBR SCHINT(Z) IS $hint;                    # WHERE THE ARENA IS #"
 echo "SUBR SCRESV(Z) IS $resv;                    # HOW MUCH OF IT IS RESERVED, AT MOST #"
 echo "SUBR SCRTLD(Z) IS $rtld;                              # RTLD_DEFAULT #"
+case $os in linux) errsym=__errno_location ;; freebsd|darwin) errsym=__error ;; windows) errsym=_errno ;; *) errsym=__errno ;; esac      # (where the C library keeps errno)
+echo "SUBR IMPERRNO(Z) IS (X ARE LOCAL; X:=0; CCALL memcpy(LOC(X)+(SCBE(0)*4),CCALL $errsym(),4); X);          # THE VALUE OF ERRNO (AN INT: ITS BYTES ARE THE LOW ONES OF THE WORD WHATEVER THE BYTE ORDER) #"
 echo "SUBR SCDNAME(Z) IS $dname;                            # OFFSET OF D_NAME IN A STRUCT DIRENT #"
 echo "SUBR SCDL(Z) IS $dl;                                 # DL_ITERATE_PHDR AND DLADDR (NOT ON MACOS) #"
 echo "SUBR IMPHOSTOS(Z) IS LOC('$os');"

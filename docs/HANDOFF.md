@@ -137,17 +137,17 @@ headers and never run. Start here: `make`, `make check`, and see what breaks.
 ## The other open item: the rest of channel I/O (roadmap 5)
 
 Asked for on 2026-11-13: "build the rest of channel io but only what we need and what might make sense on unix, be
-generous". **Not started in code**, only assessed; the plan is here so it is not lost.
+generous". Started 2026-12-16: the console routines and the return values of the original are done (below); the rest is the plan here.
 
 The tape's manual (`decus/imp.rno`, near line 3586) documents these routines; `lib/impchan.iml` has the ones marked:
 
 | Routine | Here |
 |---|---|
-| INIT, LOOKUP, ENTER, RENAME, CLOSE, INPUT, OUTPUT, USETI, USETO, GETSTS, SETSTS, STATO, STATZ | yes |
+| INIT, LOOKUP, ENTER, RENAME, CLOSE, INPUT, OUTPUT, USETI, USETO, GETSTS, SETSTS, STATO, STATZ | yes; INPUT and OUTPUT give 0 or -1, LOOKUP, ENTER and RENAME 0 or -1 minus the TOPS-10 error number (`ERRNR`, from errno; `tests/native/chanret`) |
 | RELEA (the manual) / RLEAS (the tape's `impm.imc`) | `RELEAS` is the library's; `RLEAS` in `src/impm.imc` calls it; the manual's `RELEA` name is missing |
 | IN, OUT (aliases of INPUT, OUTPUT) | missing |
 | OPEN, INBUF, OUTBUF, GETCHA, UGETF, MTAPE | missing |
-| INCHRW, INCHRS, INCHWL, INCHSL, SKPINC, SKPINL, RESCAN, OUTCHR, OUTSTR, IONEOU, CLRBFI, CLRBFO, GETLCH, SETLCH | only OUTCHR, OUTSTR, INCHWL, and in the compiler's own module (`src/impm.imc`), not in `libimp.a`: a program that links the library cannot call them |
+| INCHRW, INCHRS, INCHWL, INCHSL, SKPINC, SKPINL, RESCAN, OUTCHR, OUTSTR, IONEOU, CLRBFI, CLRBFO | yes, in `lib/impcon.iml` (GETLCH and SETLCH are not). Before 2026-12-16: only OUTCHR, OUTSTR, INCHWL, and in the compiler's own module (`src/impm.imc`), not in `libimp.a`: a program that links the library cannot call them |
 
 What I would build, in this order (each with a test and a manual entry; no stubs, a routine is real or absent):
 

@@ -1001,7 +1001,12 @@ header that is used: INIT writes into it.
 - `ENTER(CH,NAME,EXT,0,0)`
 
 LOOKUP opens the file NAME.EXT that is already there, to read it. ENTER makes the file NAME.EXT, to
-write it (an old file of that name is replaced). Each is true (not 0) if it cannot do it. The last
+write it (an old file of that name is replaced). Each gives 0 when it has done it, and if it
+cannot, -1 minus the number of the TOPS-10 error: -1 for a file not found (`ENOENT`), -3 for a
+protection failure, -4 for a file being modified, -5 for a name already existing, -6 for a channel
+that is not set up, -7 for any other transmission error, -9 for not enough core, -11 for no such
+device, -13 for no room, -14 for a write lock, -18 for a name that is a directory and -20 for a
+directory of the path that is none (the number is chosen from `ERRNO` of the C library). The last
 two arguments were the original's protection and project-programmer number, which Unix has no use
 for: give 0.
 
@@ -1009,8 +1014,8 @@ for: give 0.
 
 - `OUTPUT(CH)`
 
-INPUT reads the next 1024 bytes of the file into the channel's buffer, and is true when there is no
-more. OUTPUT writes what you have put in the buffer.
+INPUT reads the next 1024 bytes of the file into the channel's buffer, and gives -1 when there is no
+more (the end of the file) or on an error, else 0. OUTPUT writes what you have put in the buffer.
 
 - 4. `CLOSE(CH)`
 
@@ -1021,6 +1026,39 @@ more. OUTPUT writes what you have put in the buffer.
 CLOSE writes what is left and closes the file. RELEAS closes it without writing. RENAME gives the
 file of the channel another name, or deletes it when NAME is 0. The channel stays set up, so the
 next LOOKUP or ENTER on it opens another file.
+
+For a C programmer on Unix: a channel is a file descriptor, and these are the calls you know. The
+difference is that the data never travels in an argument, and that the file is named by two words,
+NAME and EXT, which are joined as `NAME.EXT`.
+
+```
+IMP72
+    C on Unix
+INIT(CH,MODE,DEV,OHDR,IHDR)
+    choose the descriptor number; set up its buffer (like setvbuf on a FILE)
+LOOKUP(CH,NAME,EXT,0,0)
+    open(path, O_RDONLY); 0 if it worked, else a negative number
+ENTER(CH,NAME,EXT,0,0)
+    open(path, O_WRONLY|O_CREAT|O_TRUNC)
+INPUT(CH)
+    read(fd, buffer, 1024); -1 at the end of the file
+OUTPUT(CH)
+    write(fd, buffer, bytes stored)
+CLOSE(CH)
+    write what is left, then close(fd)
+RELEAS(CH)
+    close(fd), without writing what is left
+RENAME(CH,NAME,EXT)
+    rename(old, new); with NAME 0 it is unlink(path)
+USETI(CH,N)  USETO(CH,N)
+    lseek(fd, (N-1)*1024, SEEK_SET) before the next read or write
+header words 0, 1, 2
+    the buffer, pointer and count inside stdio's FILE: getc takes the byte at the pointer and counts down, and calls the refill when the count is used up
+GETSTS  STATZ  STATO
+    feof and ferror: the end-of-file bit 20000B, the write-failed bit 200000B
+a result below 0
+    -1 minus an error number, where C has -1 and errno (ENOENT is -1, EACCES is -3)
+```
 
 The buffer and its header. No data passes in the arguments. The library keeps a buffer of 1024 bytes
 for the channel, and you take the bytes out of it or put them into it yourself. The header, the

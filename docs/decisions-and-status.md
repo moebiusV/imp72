@@ -195,7 +195,7 @@
 - Evidence: stage0/strlcpy.c, stage0/strlcat.c, stage0/strl.c; commit ebce211 (memfd, mkdtemp 0700, O\_EXCL, unlink/rmdir, signal cleanup); docs/BUILDING.md:77-106 "Temporary files"; tests/tmpfiles; README.md:187-188
 
 ### Channel I/O
-- Status: DONE — the calls are in lib/impchan.iml over FILE *, one buffer to a channel; the rest of the original's channel I/O is details pending (latest decision 2026-11-11 \[R194\])
+- Status: DONE — the calls are in lib/impchan.iml over FILE *, one buffer to a channel; the terminal routines (lib/impcon.iml) and the return values of the original (0 or -1; -1 minus the TOPS-10 error number for LOOKUP, ENTER and RENAME) are in since 2026-12-16, the manual explains channels with a table against open/read/write/close; the rest of the original's channel I/O is details pending (latest decision 2026-11-11 \[R194\])
 - Decided: 2026-11-11 decided: "count the direct buffer header users first, then do the single-buffer emulation" \[R194\]
 - Rationale: "decided, details pending. not in the air" \[R184\]
 - Rationale: "you could use them 'Underneath' to implement the channel stuff that was in use before" \[R82\]
