@@ -204,7 +204,7 @@
 - Precedent: UTF-8 (considered; named by author): other matters for study before v1.0.0 \[R82\]
 - Precedent: TOPS-10 monitor calls (chosen; named by the assistant, accepted): INIT, LOOKUP, ENTER, INPUT, OUTPUT, CLOSE, RENAME and RELEAS are the monitor's own calls, not IMP's \[R194\]
 - Evidence: lib/impchan.iml, tests/native/chan.imp, docs/manual/imp.rno 2.2.7; RLEAS is back in src/impm.imc; docs/ROADMAP.md item 5 lists what is not provided
-- The tape: MTA is an archive of tar (all main kinds), MTAPE 0, 1, 3 (2026-12-17; the user's idea: "TAPE could be cpio or tar archives"); left: only the date, protection and project-programmer words and the other MTAPE functions; dump mode, binary mode, the ring, the devices NUL and IMPDEV_NAME, USETI and USETO and the status bits are in (2026-12-17)
+- The tape: MTA is an archive of tar (all main kinds), MTAPE 0, 1, 3 (2026-12-17; the user's idea: "TAPE could be cpio or tar archives"); left: only the date, protection and project-programmer words (MTAPE is the whole table of TOPS-10, 2026-12-17); dump mode, binary mode, the ring, the devices NUL and IMPDEV_NAME, USETI and USETO and the status bits are in (2026-12-17)
 
 ### CI configuration
 - Status: DONE — all workflows can be run, with tags and manual run (latest decision 2026-10-29 \[R116\])

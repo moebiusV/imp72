@@ -1151,8 +1151,8 @@ examples do, works with any N. The original's ring links, which were 18 bit addr
 word of each buffer, are not there: a program sees only the header. Both calls give 0, -1 for an N
 not from 1 to 255 and -6 for a channel that is not set up.
 
-Not provided, because Unix has nothing like them: the functions of `MTAPE` but the ones above, and
-the date, protection and project-programmer words of `LOOKUP`, `ENTER` and `RENAME`.
+Not provided, because Unix has nothing like them: the date, protection and project-programmer words
+of `LOOKUP`, `ENTER` and `RENAME`.
 
 Four more calls. `IN(CH,LIST)` and `OUT(CH,LIST)` are the other names of INPUT and OUTPUT (the
 original's manual has both: the monitor call and the routine), and `RELEA(CH)` is another name of
@@ -1210,9 +1210,20 @@ the environment `IMPTAPE_FORMAT`: `v7`, `ustar`, `gnu` or `pax`; if it is not se
 name fits (up to 100 bytes, or 255 with a slash that splits it) and pax when it does not. A name
 that does not fit the kind chosen (more than 100 bytes for v7, no slash to split it for ustar) makes
 ENTER give -7, and a member of 8 gigabytes or more makes CLOSE give -2 in v7 and ustar: use gnu or
-pax. `MTAPE` knows 0 (wait: nothing to wait for), 1 (rewind) and 3 (write an end of file); any other
-function gives -1, and a channel that is not a tape -6. The files are those of GNU tar and bsdtar:
-tests/tape has tar read what the tape writes, and the tape read what tar makes, in every kind.
+pax. see `MTAPE` below. The files are those of GNU tar and bsdtar: tests/tape has tar read what the
+tape writes, and the tape read what tar makes, in every kind.
+
+The tape functions. `MTAPE(CH,N)` does what the magnetic tape did, with the numbers of TOPS-10
+(octal), on the archive: 0 wait (nothing to wait for), 1 rewind, 3 write an end of file (finishes
+the member being written, as CLOSE does), 6 skip a record and 7 backspace a record (in the member
+being read, a record being the 1024 bytes of a buffer), 10B go to the end of the tape (after the
+last member, where ENTER adds), 11B rewind and unload (rewind and let go of the member), 13B write
+blank tape (nothing to do), 16B skip a file (the rest of the member being read, or, if it has been
+read to its end or none is open, the next member), 17B backspace a file (to before the member that
+was last read or passed), and 100B, 101B and 200B, the modes of compatibility and the threshold
+(nothing to do). It gives 0, or -1 for another function or one the state of the tape does not allow
+(a member being written takes only 0 and 3), or -6 for a channel that is not a tape. The numbers are
+those of the table of the TOPS-10 to TOPS-20 System Programmer's Guide, chapter 10.
 
 `OPEN(CH,ARY)` is INIT with its arguments in an array of three words, as the original has it: word 0
 is the mode, word 1 the name of the device (up to 6 letters, in the word, as a string constant is:

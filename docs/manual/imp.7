@@ -2106,10 +2106,8 @@ Both calls give 0, -1 for an
 .Ar N
 not from 1 to 255 and -6 for a channel that is not set up.
 .Pp
-Not provided, because Unix has nothing like them: the functions of
-.Li MTAPE
-but the ones above, and the date, protection and project-programmer
-words of
+Not provided, because Unix has nothing like them: the date, protection
+and project-programmer words of
 .Li "LOOKUP, ENTER"
 and
 .Li RENAME .
@@ -2318,14 +2316,45 @@ no slash to split it for ustar) makes
 give -7, and a member of 8 gigabytes or more makes
 .Ic CLOSE
 give -2 in v7 and ustar: use gnu or pax.
+See
 .Li MTAPE
-knows 0 (wait: nothing to wait for), 1 (rewind) and 3 (write an end
-of file); any other function gives -1, and a channel that is not a tape
--6.
+below.
 The files are those of
 .Ic GNU
 tar and bsdtar: tests/tape has tar read what the tape writes, and the
 tape read what tar makes, in every kind.
+.Pp
+The tape functions.
+.Li MTAPE(CH,N\&)
+does what the magnetic tape did, with the numbers of TOPS-10 (octal),
+on the archive: 0 wait (nothing to wait for), 1 rewind, 3 write an end
+of file (finishes the member being written, as
+.Ic CLOSE
+does), 6 skip a record and 7 backspace a record (in the member being
+read, a record being the 1024 bytes of a buffer),
+.Li 10B
+go to the end of the tape (after the last member, where
+.Ic ENTER
+adds),
+.Li 11B
+rewind and unload (rewind and let go of the member),
+.Li 13B
+write blank tape (nothing to do),
+.Li 16B
+skip a file (the rest of the member being read, or, if it has been read
+to its end or none is open, the next member),
+.Li 17B
+backspace a file (to before the member that was last read or passed),
+and
+.Li "100B, 101B"
+and
+.Li 200B ,
+the modes of compatibility and the threshold (nothing to do).
+It gives 0, or -1 for another function or one the state of the tape
+does not allow (a member being written takes only 0 and 3), or -6 for
+a channel that is not a tape.
+The numbers are those of the table of the TOPS-10 to TOPS-20 System
+Programmer’s Guide, chapter 10.
 .Pp
 .Li OPEN(CH,ARY\&)
 is
