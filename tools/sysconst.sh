@@ -118,12 +118,13 @@ case $os in linux) errsym=__errno_location ;; freebsd|darwin) errsym=__error ;; 
 echo "SUBR IMPERRNO(Z) IS (X ARE LOCAL; X:=0; CCALL memcpy(LOC(X)+(SCBE(0)*4),CCALL $errsym(),4); X);          # THE VALUE OF ERRNO (AN INT: ITS BYTES ARE THE LOW ONES OF THE WORD WHATEVER THE BYTE ORDER) #"
 # the terminal (lib/imphost.iml, GETLCH and SETLCH): the byte of struct termios where c_lflag is and its size (macOS has a long), the flags of c_lflag and the request that asks the window size.  The Linux values
 # are those of the generic termios (x86, arm, riscv, s390, loongarch); powerpc has the flags of the BSDs and the request of the BSDs, and so have mips and sparc for the request (from memory of the headers, not checked
-# on those machines); the BSDs and macOS are the same; Cygwin is as Linux (not checked).  Windows has the console API of lib/imphost-win.iml and these are not used there.
+# on those machines); the BSDs and macOS are the same; Cygwin has its own ECHO and request.  Read from the headers of the sysroots: the powerpc64le ones (ISIG 128, ICANON 256, ECHO 8, the request 1074295912) and Cygwin (ISIG 1, ICANON 2, ECHO 4, 21505, a 4 byte tcflag_t at byte 12); the BSDs and macOS pass tests/tty in the CI.  Windows has the console API of lib/imphost-win.iml and these are not used there.
 tlo=12; tlw=4; fisig=1; ficanon=2; fecho=8; winsz=21523
 case $os in
 linux) case $arch in ppc*|powerpc*) fisig=128; ficanon=256; winsz=1074295912 ;; mips*|sparc*) winsz=1074295912 ;; esac ;;
 freebsd|netbsd|openbsd) fisig=128; ficanon=256; winsz=1074295912 ;;
 darwin) tlo=24; tlw=8; fisig=128; ficanon=256; winsz=1074295912 ;;
+cygwin) fecho=4; winsz=21505 ;;
 windows) tlo=0; fisig=0; ficanon=0; fecho=0; winsz=0 ;;
 esac
 echo "SUBR SCTLO(Z) IS $tlo;                                        # OFFSET OF C_LFLAG IN A STRUCT TERMIOS #"
