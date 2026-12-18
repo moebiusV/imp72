@@ -357,7 +357,7 @@ Examples that run in the suite:
   `CCALL printf(LOC('...'),A,B)` with a string constant (a string constant is
   bytes, so its address is a C string); a `COMMON` array that the C side sorts
   and reads.
-- `tests/native/extcall.imp`: `EXTERNAL`, `impcallp`, `impcallw`.
+- `tests/native/extcall.imp`: `EXTERNAL`, `impcallw` (both calls are of routines of IMP, whose result is an IMP word: `impcallp` gives a C `long`, which on a 32 bit big endian machine, MIPS, is the high half of the word, 0 for a small number; the test had `impcallp` for one of them and gave 0 there, found on mips-linux-gnu under qemu, 2026-12-18).
 - `tests/native/cdecl.imp`: declared functions with `double` and `float`
   arguments and results (`ldexp`, `ldexpf`, `strtod`, `copysignf`, `frexp`),
   `snprintf` and `printf` with a `REAL`, `puts` with a string constant,

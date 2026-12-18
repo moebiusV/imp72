@@ -254,6 +254,8 @@ laddlm(const char *dir)
 {
     if (havef(lmp, dir, "libm.so") || havef(lmp, dir, "libm.a"))
         ladd("-lm");
+    if (havef(lmp, dir, "libdl.so"))               /* glibc before 2.34 has dlsym and dladdr in libdl, not libc */
+        ladd("-ldl");
 }
 
 static int

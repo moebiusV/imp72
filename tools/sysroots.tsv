@@ -13,6 +13,9 @@ i686-linux-gnu	linux/debian13	i386	debian:i386:debian13	Linux, glibc
 riscv64-linux-gnu	linux/debian13	riscv64	debian:riscv64:debian13	Linux, glibc
 s390x-linux-gnu	linux/debian13	s390x	debian:s390x:debian13	Linux, glibc, big endian
 powerpc64le-linux-gnu	linux/debian13	ppc64le	debian:ppc64el:debian13	Linux, glibc
+mips-linux-gnu	linux/debian10	mips	debian:mips:debian10	Linux, glibc, big endian (Debian 10, the last with mips)
+mipsel-linux-gnu	linux/debian12	mipsel	debian:mipsel:debian12	Linux, glibc (Debian 12, the last with mipsel)
+mips64el-linux-gnuabi64	linux/debian12	mips64el	debian:mips64el:debian12	Linux, glibc (Debian 12, the last with mips64el)
 x86_64-linux-musl	linux/alpine322	x86_64	alpine:x86_64:alpine322	Linux, musl (Alpine)
 aarch64-linux-musl	linux/alpine322	aarch64	alpine:aarch64:alpine322	Linux, musl (Alpine)
 armv7-linux-musleabihf	linux/alpine322	armv7	alpine:armv7:alpine322	Linux, musl (Alpine)

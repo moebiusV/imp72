@@ -1,7 +1,7 @@
 #!/bin/sh
 # sysconst.sh [OS ARCH [BINDIR]]: the IMP module SYSGEN on the standard output: what the runtime library (lib/impsys.iml, lib/impvars.iml, lib/imphost.iml) has to know of the system that C
 # says with its headers: the flags of mmap, the layout of a directory entry, the names the C library gives its standard files, the size of a pointer, the system and the architecture.
-# OS is linux, freebsd, netbsd, openbsd, darwin or cygwin, ARCH x86_64, i386, aarch64, arm, ppc64le, s390x, riscv64, loongarch64 or mips64el (SYSOS and SYSARCH say the same); without them they are
+# OS is linux, freebsd, netbsd, openbsd, darwin or cygwin, ARCH x86_64, i386, aarch64, arm, ppc64le, s390x, riscv64, loongarch64 mips, mipsel or mips64el (SYSOS and SYSARCH say the same); without them they are
 # those of this machine.  BINDIR is where lld is as a program if it is not in the PATH (tools/llvm.sh bindir).  The values are those of the headers of each system; where this machine is the
 # system and has a C compiler, the one that is not the same on every machine (the size of a FILE, where the C library has its standard files in an array) is asked of the compiler.
 os=${1:-${SYSOS:-$(uname -s | tr 'A-Z' 'a-z')}}
@@ -33,7 +33,7 @@ case $os in
 linux)
     anon=32; nores=16384; exact=1048576            # MAP_ANONYMOUS, MAP_NORESERVE, MAP_FIXED_NOREPLACE
     case $arch in
-    mips64el) anon=2048; nores=1024 ;;
+    mips|mipsel|mips64el) anon=2048; nores=1024 ;;       # (MAP_ANONYMOUS 0x800, MAP_NORESERVE 0x400 on every MIPS: checked in asm/mman.h of the sysroots of mips, mipsel and mips64el)
     ppc64le) nores=64 ;;
     esac
     dname=19 ;;
@@ -117,8 +117,8 @@ echo "SUBR SCRTLD(Z) IS $rtld;                              # RTLD_DEFAULT #"
 case $os in linux) errsym=__errno_location ;; freebsd|darwin) errsym=__error ;; windows) errsym=_errno ;; *) errsym=__errno ;; esac      # (where the C library keeps errno)
 echo "SUBR IMPERRNO(Z) IS (X ARE LOCAL; X:=0; CCALL memcpy(LOC(X)+(SCBE(0)*4),CCALL $errsym(),4); X);          # THE VALUE OF ERRNO (AN INT: ITS BYTES ARE THE LOW ONES OF THE WORD WHATEVER THE BYTE ORDER) #"
 # the terminal (lib/imphost.iml, GETLCH and SETLCH): the byte of struct termios where c_lflag is and its size (macOS has a long), the flags of c_lflag and the request that asks the window size.  The Linux values
-# are those of the generic termios (x86, arm, riscv, s390, loongarch); powerpc has the flags of the BSDs and the request of the BSDs, and so have mips and sparc for the request (from memory of the headers, not checked
-# on those machines); the BSDs and macOS are the same; Cygwin has its own ECHO and request.  Read from the headers of the sysroots: the powerpc64le ones (ISIG 128, ICANON 256, ECHO 8, the request 1074295912) and Cygwin (ISIG 1, ICANON 2, ECHO 4, 21505, a 4 byte tcflag_t at byte 12); the BSDs and macOS pass tests/tty in the CI.  Windows has the console API of lib/imphost-win.iml and these are not used there.
+# are those of the generic termios (x86, arm, riscv, s390, loongarch); powerpc has the flags of the BSDs and the request of the BSDs, and so have mips and sparc for the request (mips read from the headers of the sysroots of mips, mipsel and mips64el: ISIG 1, ICANON 2, ECHO 8, 1074295912 from asm/ioctls.h with _IOC_READ 2 at bit 29; sparc64 read from its Debian Ports headers and
+# the same, though no sparc program is linked here: lld does not know the relocations of its C library); the BSDs and macOS are the same; Cygwin has its own ECHO and request.  Read from the headers of the sysroots: the powerpc64le ones (ISIG 128, ICANON 256, ECHO 8, the request 1074295912) and Cygwin (ISIG 1, ICANON 2, ECHO 4, 21505, a 4 byte tcflag_t at byte 12); the BSDs and macOS pass tests/tty in the CI.  Windows has the console API of lib/imphost-win.iml and these are not used there.
 tlo=12; tlw=4; fisig=1; ficanon=2; fecho=8; winsz=21523
 case $os in
 linux) case $arch in ppc*|powerpc*) fisig=128; ficanon=256; winsz=1074295912 ;; mips*|sparc*) winsz=1074295912 ;; esac ;;

@@ -44,7 +44,6 @@ one() {
     for pg in $list; do
         p=${pg%:*} g=${pg#*:}
         n=$(basename $p .imp)
-        case $triple:$n in powerpc-*:extcall) continue ;; esac    # (impcallp reads the low half of the 64 bit word an IMP routine returns, in the first register of a 32 bit little endian machine; powerpc returns it in the pair r3:r4)
         exe=$out/$triple-$n
         $w --target=$triple --sysroot=$sr --runtime=$rt/libimp.a -o $exe $p >$out/$triple-$n.log 2>&1 || { echo "FAILED: crossrun: $triple: $n does not compile or link" >&2; head -c 400 $out/$triple-$n.log >&2; fail=1; continue; }
         rm -f IOTEST.TMP

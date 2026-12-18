@@ -126,14 +126,23 @@ debsuite() {   # debian13 -> trixie ...; a suite name stays; IMP_DEBIAN_SUITE ov
     case $1 in debian13|trixie) echo trixie ;; debian12|bookworm) echo bookworm ;; debian11|bullseye) echo bullseye ;; debian10|buster) echo buster ;; *) echo "$1" ;; esac
 }
 recipe_debian() {   # DEBIANARCH [debianNN]
+    [ -n "${imp_deb0+x}" ] || { imp_deb0=1; imp_mirror0=${IMP_DEBIAN_MIRROR:-}; imp_suite0=${IMP_DEBIAN_SUITE:-}; }      # (what the user set: each target of one run starts from it, not from what the one before chose)
+    IMP_DEBIAN_MIRROR=$imp_mirror0; IMP_DEBIAN_SUITE=$imp_suite0
     a=${1%%:*}; [ "$1" != "${1#*:}" ] && IMP_DEBIAN_SUITE=$(debsuite "${1#*:}")
     [ -n "$IMP_DEBIAN_SUITE" ] || IMP_DEBIAN_SUITE=trixie
-    case $IMP_DEBIAN_SUITE in buster) IMP_DEBIAN_MIRROR=${IMP_DEBIAN_MIRROR:-https://archive.debian.org/debian} ;; esac
+    case $IMP_DEBIAN_SUITE in buster) IMP_DEBIAN_MIRROR=${IMP_DEBIAN_MIRROR:-https://archive.debian.org/debian} ;; esac      # (buster: the archive, the last release with mips)
     export IMP_DEBIAN_SUITE
-    for p in libc6 libc6-dev libgcc-s1 linux-libc-dev; do debget "$a" "$p" "$sr" || die "the package $p of $a is not in the Debian index"; done
+    for p in libc6 libc6-dev libgcc-s1 linux-libc-dev; do
+        debget "$a" "$p" "$sr" || { [ "$p" = libgcc-s1 ] && debget "$a" libgcc1 "$sr"; } || die "the package $p of $a is not in the Debian index"      # (buster calls libgcc-s1 libgcc1)
+    done
     idx=$(debindex "$a")
     g=$(grep '^Package: libgcc-[0-9]*-dev$' "$idx" | sed 's/Package: //' | sort -t- -k2 -n | tail -1)
     [ -n "$g" ] && debget "$a" "$g" "$sr"
+    find "$sr" -type l | while read -r l; do          # (a link to an absolute path, as mips64el has /lib64/ld.so.1, would be read on this machine by the linker, not in the sysroot: made relative)
+        t=$(readlink "$l"); case $t in /*) ;; *) continue ;; esac
+        d=${l#"$sr"/}; d=$(dirname "$d"); up=; while [ "$d" != . ]; do up=../$up; d=$(dirname "$d"); done
+        ln -sf "$up${t#/}" "$l"
+    done
     for d in lib lib64 lib32 libx32; do [ -e "$sr/$d" ] || [ ! -d "$sr/usr/$d" ] || ln -s usr/$d "$sr/$d"; done      # Debian merges /lib into /usr/lib: the loaders are /lib/ld-linux...
     return 0
 }
