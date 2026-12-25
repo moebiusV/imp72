@@ -11,6 +11,7 @@ PI IS 4 LONG;                                            # PROCESS_INFORMATION: 
 CMDB IS 8200 LONG;                                       # A COMMAND LINE: 64 KILOBYTES #
 
 EXTERNAL INT snprintf(PTR, SIZE, PTR, ...);
+CALLBACK VOID TDBYE(VOID);
 EXTERNAL INT GetModuleFileNameA(PTR, PTR, INT);
 EXTERNAL PTR _fullpath(PTR, PTR, SIZE);
 EXTERNAL INT _mkdir(PTR);
@@ -157,7 +158,6 @@ SUBR IMPEXEPATH(OUT,N) IS (
  K:=CCALL GetModuleFileNameA(0,OUT,N) AND 4294967295;
  K=0 => RETURN 0-1;
  K GE N => RETURN 0-1;
- I:=0;
  SLASHES(OUT);
  K);
 
@@ -185,6 +185,9 @@ SUBR TDCLEAN(Z) IS (
  TDARM:=0;
  0);
 
+# THE FUNCTION THAT ATEXIT CALLS: A C FUNCTION OF NO ARGUMENTS #
+SUBR TDBYE() IS (TDCLEAN(0); 0);
+
 SUBR IMPTMPBASE(P) IS (CCALL snprintf(LOC(TDDF),4096,LOC('%s'),P); 0);
 
 # THE PRIVATE DIRECTORY IN THE TEMP DIRECTORY (TEMP, TMP, THE BASE THE DRIVER GAVE, C:/WINDOWS/TEMP), NAMED FOR THE PROCESS: 1 IF IT WAS MADE #
@@ -199,7 +202,7 @@ SUBR TDMAKE(Z) IS (
  TDM1: K<1000 => (CCALL snprintf(LOC(TDTRY),4096,LOC('%s/imp%d_%d'),B,CCALL _getpid() AND 4294967295,K);
                   R:=CCALL _mkdir(LOC(TDTRY)) AND 4294967295;
                   R=0 => (TDARM:=1; TDLEN:=0;
-                          TDHOOKED=0 => (TDHOOKED:=1; CCALL atexit(LOC(TDCLEAN)));
+                          TDHOOKED=0 => (TDHOOKED:=1; CCALL atexit(CALLBACK(TDBYE)));
                           RETURN 1);
                   K:=K+1; GO TO TDM1);
  0);
@@ -230,30 +233,35 @@ SUBR IMPTMPOBJ(BUF,N,OUT) IS (
  (CCALL fclose(F) AND 4294967295) NE 0 => (CCALL perror(OUT); RETURN 1);
  0);
 
-# S IN QUOTES AT P, A QUOTE IN IT AFTER A BACKSLASH; THE END OF WHAT WAS WRITTEN #
-SUBR QCPY(P,A) IS (
- Q,S,N,L ARE LOCAL;
+# A IN QUOTES AT P, AS THE C RUNTIME OF WINDOWS READS A COMMAND LINE (COMMANDLINETOARGVW): A RUN OF BACKSLASHES BEFORE A QUOTE, THE CLOSING ONE INCLUDED, IS DOUBLED, AND A QUOTE IN THE ARGUMENT HAS ONE MORE BEFORE IT.  THE END OF
+  WHAT WAS WRITTEN, OR 0 IF IT MIGHT NOT END BEFORE E #
+SUBR QCPY(P,A,E) IS (
+ Q,S,C,N,L ARE LOCAL;
  Q:=P; S:=A;
+ L:=CCALL strlen(S);
+ (Q+((L+L)+4))>E => RETURN 0;
  CCALL memset(Q,34,1); Q:=Q+1;
- QC1: N:=CCALL strchr(S,34);
-      N=0 => (L:=CCALL strlen(S); CCALL memcpy(Q,S,L); Q:=Q+L; GO TO QC2);
-      L:=N-S; CCALL memcpy(Q,S,L); Q:=Q+L;
-      CCALL memset(Q,92,1); Q:=Q+1;
-      CCALL memset(Q,34,1); Q:=Q+1;
-      S:=N+1; GO TO QC1;
- QC2: CCALL memset(Q,34,1); Q:=Q+1;
- Q);
+ QC1: N:=0;
+ QC2: C:=0; CCALL memcpy(LOC(C),S,1);
+      C=92 => (N:=N+1; S:=S+1; GO TO QC2);
+      C=34 => (CCALL memset(Q,92,(N+N)+1); Q:=Q+((N+N)+1); CCALL memset(Q,34,1); Q:=Q+1; S:=S+1; GO TO QC1);
+      C=0 => GO TO QC3;
+      CCALL memset(Q,92,N); Q:=Q+N; CCALL memset(Q,C,1); Q:=Q+1; S:=S+1; GO TO QC1;
+ QC3: CCALL memset(Q,92,N+N); Q:=Q+(N+N);
+ CCALL memset(Q,34,1);
+ Q+1);
 
 # RUN THE PROGRAM IN ARGV[0] WITH THE ARGUMENT VECTOR ARGV (NULL ENDED), EACH ARGUMENT IN QUOTES FOR THE COMMAND LINE; WAIT FOR IT; 0 IF IT RAN AND SUCCEEDED #
 SUBR IMPRUNKID(ARGC,ARGV) IS (
- AC,I,P,A,EC,R ARE LOCAL;
+ AC,I,P,A,E,EC,R ARE LOCAL;
  AC:=ARGC;
  CCALL fflush(0);
- P:=LOC(CMDB);
+ P:=LOC(CMDB); E:=P+65536;
  I:=0;
  RK1: I<AC => (A:=IMPPEEKPTR(ARGV+(I*SCPTR(0)));
                I>0 => (CCALL memset(P,32,1); P:=P+1);
-               P:=QCPY(P,A);
+               P:=QCPY(P,A,E);
+               P=0 => (CCALL write(2,LOC('imp: the command line is too long'),33); RETURN 1);
                I:=I+1; GO TO RK1);
  CCALL memset(P,0,1);
  CCALL memset(LOC(SI),0,128); CCALL memset(LOC(PI),0,32);

@@ -1,0 +1,5 @@
+N ARE COMMON;
+N:=B1(0);
+PRINT STG 0,'TWO ',IGR 0,N,/;
+FINI(0)
+%%

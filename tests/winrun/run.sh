@@ -70,6 +70,14 @@ for pg in $list; do
     if sed 's/[ 	]*$//' $out/$n.got | cmp -s - $g || cmp -s $out/$n.got $g; then rm -f $exe $out/$n.got $out/$n.log; else
         echo "FAILED: winrun: $n: the output differs ($out/$n.got)" >&2; fail=1; fi
 done
+# two source files in one command: the compiler for Windows runs itself for each (IMPRUNKID)
+if [ "$WINRUN_SEED" = 1 ]; then
+    cp tests/winrun/two_a.imp tests/winrun/two_b.imp $out/
+    (cd $out && IMPSYNTAX=$root/src/syntax.imc IMPFFI=$root/lib/ffi.imc IMPLIB=$out/rt/libimp.a IMPSYSROOT=$sr WINEDEBUG=-all timeout 300 $d/run.sh $seed -o two.exe two_a.imp two_b.imp >two.log 2>&1) && [ -f $out/two.exe ] &&
+        (cd $out && timeout 120 $d/run.sh two.exe >two.got 2>/dev/null) && [ "$(tr -d '\r ' < $out/two.got)" = TWO5 ] ||
+        { echo "FAILED: winrun: two source files in one command" >&2; head -c 400 $out/two.log >&2; fail=1; }
+    ran=$((ran + 1))
+fi
 [ $ran = 0 ] && [ $fail = 0 ] && { echo "winrun test skipped: nothing ran"; exit 77; }
 [ $fail = 0 ] && echo "ok ($ran programs)"
 exit $fail
