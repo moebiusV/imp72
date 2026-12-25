@@ -6,7 +6,7 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root" || exit 1
 w=${DECLS_IMP:-build/llvm-ir2/impstage-llvm-ir}
 s=stage0/impstage0
-[ -x "$w" ] && [ -x "$s" ] || { echo "decls test skipped: no $w or $s"; exit 0; }
+[ -x "$w" ] && [ -x "$s" ] || { echo "decls test skipped: no $w or $s"; exit 77; }
 out=build/decls
 rm -rf $out; mkdir -p $out
 cat > $out/decls.imp <<'E'

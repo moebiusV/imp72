@@ -5,7 +5,7 @@
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root" || exit 1
 w=${RUNTIME_IMP:-build/llvm-ir2/impstage-llvm-ir}
-[ -x "$w" ] || { echo "runtime test skipped: no $w"; exit 0; }
+[ -x "$w" ] || { echo "runtime test skipped: no $w"; exit 77; }
 out=build/runtime
 rm -rf $out; mkdir -p $out
 echo "== runtime"

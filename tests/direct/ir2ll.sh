@@ -5,9 +5,9 @@
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root" || exit 1
 for s in llvm-ir1 llvm-ir2; do
-    [ -f build/$s/ir2ll.imp2.o ] && [ -f build/$s/ir2llx.imp2.o ] || { echo "ir2ll: no build/$s/ir2ll.imp2.o: skipped"; exit 0; }
+    [ -f build/$s/ir2ll.imp2.o ] && [ -f build/$s/ir2llx.imp2.o ] || { echo "ir2ll: no build/$s/ir2ll.imp2.o: skipped"; exit 77; }
 done
-[ -x build/llvm-ir2/impd ] && [ -f build/lib/libimp.a ] || { echo "ir2ll: no compiler: skipped"; exit 0; }
+[ -x build/llvm-ir2/impd ] && [ -f build/lib/libimp.a ] || { echo "ir2ll: no compiler: skipped"; exit 77; }
 out=build/ir2ll
 rm -rf $out
 mkdir -p $out/ir

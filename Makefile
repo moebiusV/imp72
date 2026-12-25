@@ -95,22 +95,22 @@ check-run:
 	bd=`sh tools/llvm.sh bindir`; bdd=; [ -n "$$bd" ] && bdd="-DIMP_LLVM_BINDIR=$$bd"; \
 	$(MAKE) -C stage0 check CC="$(CC)" CFLAGS="-std=c99 -pedantic $(CFLAGS) $$sf" LDFLAGS="$(LDFLAGS)" LLVMCFLAGS="$$lf" LLVMLIBS="$$ll" LLVMOBJS="$$lo" LLVMBINDIRDEF="$$bdd"
 	sh tests/native/run.sh
-	sh tests/tape/run.sh
-	sh tests/tty/run.sh
+	sh tests/tape/run.sh || [ $$? = 77 ]
+	sh tests/tty/run.sh || [ $$? = 77 ]
 	sh tests/oracle/run.sh
 	sh tests/ieee/run.sh
-	sh tests/direct/run.sh
+	sh tests/direct/run.sh || [ $$? = 77 ]
 	sh tests/direct/stage2.sh
-	sh tests/direct/ir2ll.sh
+	sh tests/direct/ir2ll.sh || [ $$? = 77 ]
 	sh tests/interactive/run.sh
-	sh tests/image/run.sh
+	sh tests/image/run.sh || [ $$? = 77 ]
 	sh tests/llvm/gen.sh
 	sh tests/link/run.sh
 	sh tests/link/cross.sh
-	sh tests/runtime/run.sh
+	sh tests/runtime/run.sh || [ $$? = 77 ]
 	sh tests/version/run.sh
 	sh tests/variadic/run.sh
-	sh tests/decls/run.sh
+	sh tests/decls/run.sh || [ $$? = 77 ]
 	sh tests/exports/run.sh
 	sh tests/tmpfiles/run.sh
 	sh tests/seed/run.sh

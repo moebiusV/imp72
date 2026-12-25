@@ -5,7 +5,7 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root" || exit 1
 . tools/limits.sh
 tools/direct.sh >build/direct.log 2>&1; rc=$?
-[ $rc = 77 ] && { echo "direct tests skipped: the seed has no LLVM"; exit 0; }
+[ $rc = 77 ] && { echo "direct tests skipped: the seed has no LLVM"; exit 77; }
 [ $rc = 0 ] || { dd bs=100000 count=1 if=build/direct.log 2>/dev/null >&2; echo "FAILED: direct build" >&2; exit 1; }
 export IMPSYNTAX=$root/src/syntax.imc IMPFFI=$root/lib/ffi.imc IMPLIB=$root/build/lib/libimp.a
 export DRIVER=build/direct/impstage-llvm-ir

@@ -4,7 +4,7 @@
 # the same three files in each of its formats and tests/tape/rtape.imp reads them.  Skipped if there is no tar.  Run from the top of the tree.
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root" || exit 1
-command -v tar >/dev/null 2>&1 || { echo "skipped: no tar"; exit 0; }
+command -v tar >/dev/null 2>&1 || { echo "skipped: no tar"; exit 77; }
 driver=${DRIVER:-stage0/impstage0}
 out=build/tape
 rm -rf $out; mkdir -p $out
@@ -17,10 +17,11 @@ a=$(printf 'A%.0s' $(seq 120)); b1=$(printf 'B%.0s' $(seq 40)); b2=$(printf 'B%.
 for f in v7 ustar gnu pax auto; do
     echo "== tape $f (written by imp)"
     rm -f $out/w-$f.tar
-    ( cd $out && IMPDEV_MTA0=w-$f.tar IMPTAPE_FORMAT=$f ./wtape > w-$f.log 2>&1 )
-    lens=$(tar tf $out/w-$f.tar 2>/dev/null | awk '{printf "%d ",length}')
+    ( cd $out && IMPDEV_MTA0=w-$f.tar IMPTAPE_FORMAT=$f ./wtape > w-$f.log 2>&1 ) || bad "$f: wtape: exit status $?"
+    tar tf $out/w-$f.tar >$out/w-$f.list 2>$out/w-$f.err || bad "$f: tar tf: $(head -3 $out/w-$f.err)"
+    lens=$(awk '{printf "%d ",length}' $out/w-$f.list)
     rm -rf $out/x; mkdir $out/x                                       # (extract to files: not every tar has xOf)
-    ( cd $out/x && tar xf ../w-$f.tar >/dev/null 2>&1 )
+    ( cd $out/x && tar xf ../w-$f.tar >../x-$f.log 2>&1 ) || bad "$f: tar xf: $(head -3 $out/x-$f.log)"
     body=$(for n in ONE.TXT $a $b1/$b2; do [ -f "$out/x/$n" ] && cat "$out/x/$n"; done | tr -d '\n')
     case $f in v7) want_l="7 " want_b=HELLO ;; ustar) want_l="7 130 " want_b=HELLOSLASH ;; *) want_l="7 120 130 " want_b=HELLOWORLD!SLASH ;; esac
     [ "$lens" = "$want_l" ] || bad "$f: tar lists names of $lens, not $want_l"
@@ -32,7 +33,7 @@ for f in v7 ustar gnu pax auto; do
     printf HELLO > $out/src/ONE.TXT; printf 'WORLD!' > $out/src/$a; printf SLASH > $out/src/$b1/$b2
     ( cd $out/src && tar --format=$tf -cf ../t-$f.tar ONE.TXT $a $b1 >/dev/null 2>&1 || tar -cf ../t-$f.tar --format $tf ONE.TXT $a $b1 >/dev/null 2>&1 )
     [ -s $out/t-$f.tar ] || { echo "skipped: this tar makes no $f"; continue; }
-    IMPDEV_MTA0=$out/t-$f.tar $out/rtape > $out/r-$f.got 2>&1
+    IMPDEV_MTA0=$out/t-$f.tar $out/rtape > $out/r-$f.got 2>&1 || bad "$f: rtape: exit status $?"
     case $f in
         v7) want="  MEMBER 1 BYTES 5|  ONE 0 5|  LONG -1 0|  SLASH -1 0" ;;
         ustar) want="  MEMBER 1 BYTES 5|  MEMBER 2 BYTES 5|  ONE 0 5|  LONG -1 0|  SLASH 0 5" ;;
@@ -42,7 +43,8 @@ for f in v7 ustar gnu pax auto; do
     [ "$got" = "$want" ] || bad "$f: imp reads what tar made as $got, not $want"
 done
 echo "== tape v7 directory (a regular entry whose name ends with a slash, as bsdtar writes in v7)"
-got=$(IMPDEV_MTA0=tests/tape/v7dir.tar $out/rtape 2>&1 | head -2 | tr '\n' '|')
+IMPDEV_MTA0=tests/tape/v7dir.tar $out/rtape > $out/v7dir.got 2>&1 || bad "v7 directory: rtape: exit status $?"
+got=$(head -2 $out/v7dir.got | tr '\n' '|')
 [ "$got" = "  MEMBER 1 BYTES 5|  ONE 0 5|" ] || bad "v7 directory: imp reads $got"
 [ $fail = 0 ] && echo ok
 exit $fail

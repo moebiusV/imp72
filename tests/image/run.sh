@@ -5,9 +5,9 @@
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root" || exit 1
 d=${IMAGE_IMPD:-build/llvm-ir2/impd}
-[ -x "$d" ] || { echo "image test skipped: no $d"; exit 0; }
+[ -x "$d" ] || { echo "image test skipped: no $d"; exit 77; }
 w=${IMAGE_IMP:-build/llvm-ir2/impstage-llvm-ir}
-[ -x "$w" ] || { echo "image test skipped: no $w"; exit 0; }
+[ -x "$w" ] || { echo "image test skipped: no $w"; exit 77; }
 syn="$root/src/syntax.imc $root/lib/ffi.imc"
 out=build/image
 rm -rf $out; mkdir -p $out
