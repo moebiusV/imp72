@@ -124,7 +124,7 @@
 ## 04 Code generation and targets
 
 ### Target platforms and coverage
-- Status: TO DO — the last line asks to pull and evaluate arch/os coverage (dated after HEAD of 2026-11-07); coverage is wide but Windows and Cygwin have no runtime library (latest decision 2026-11-09 \[R180\])
+- Status: DONE (partial hardware pending) — runtime libraries for Windows (`msvcrt` and `ucrt`) and Cygwin build via `tools/mkrt.sh`; Windows programs, seed, and IMP compiler run under Wine; MIPS (`mips`, `mipsel`, `mips64el`) sysroots are in `crunt` and pass 39 programs under QEMU user mode; SPARC64 is blocked by `ld.lld` relocation 82; Cygwin link still stops at 4 GNU ld symbols and real Windows/Cygwin hardware runs remain (updated 2026-12-25)
 - Decided: 2026-11-09 decided: "pull and eval now; especially arch/os coverage" \[R180\]
 - Rationale: "we aren't refusing windows without good reason; if llvm and mingw can do the job, we'll use them" \[R172\]
 - Rationale: "an unrecognized triple should politely exit rather than output junk" \[R167\]
@@ -133,7 +133,7 @@
 - Precedent: C fallback for arm64 macOS (chosen; named by assistant, accepted): answered "C fallback for now (Recommended)" \[R17\]
 - Precedent: pcc (considered; named by assistant, not taken up): pcc lacks darwin/arm64; Mach-O coverage discussed \[R17\]
 - Evidence: README.md:93-110 (Linux amd64/arm64 and the Alpine arches, macOS arm64, FreeBSD, NetBSD, OpenBSD; --target for every LLVM target; Linux glibc/musl ~25 arches, BSDs, macOS, mingw-w64, Cygwin); 130226f stage0/lvtriple.cpp asks LLVM's triple parser (the "c++ shim"); 93d1a7f unrecognized triple refused; 25979df Cygwin; eab123c bare-metal triples
-- Doc differs: docs/ROADMAP.md:### 11 "A runtime library for Windows and Cygwin" is not done ("There is no runtime library for Windows or Cygwin"); 130226f "OpenBSD, macOS, older LLVM headers: not run"; Cygwin values "from memory and marked unverified" (25979df)
+- Doc differs: `docs/ROADMAP.md` item 11 and `docs/HANDOFF.md` record that Windows builds run under Wine only (not real Windows 10), COFF has no `/U`/`/V` variables table, and Cygwin values in `tools/sysconst.sh` (except terminal constants checked against its sysroot headers) are unverified on a real Cygwin host
 - Left: the evaluation of the 2026-11-09 request is not in the repository at 2026-11-07; the potentials on the shim superseding earlier fixes and localising the linker are partly met (hand lists of src/llvm.imp gone) but unrecorded as decisions
 
 # Left in the air (1)
@@ -195,7 +195,7 @@
 - Evidence: stage0/strlcpy.c, stage0/strlcat.c, stage0/strl.c; commit ebce211 (memfd, mkdtemp 0700, O\_EXCL, unlink/rmdir, signal cleanup); docs/BUILDING.md:77-106 "Temporary files"; tests/tmpfiles; README.md:187-188
 
 ### Channel I/O
-- Status: DONE — the calls are in lib/impchan.iml over FILE *, one buffer to a channel; the terminal routines (lib/impcon.iml) and the return values of the original (0 or -1; -1 minus the TOPS-10 error number for LOOKUP, ENTER and RENAME) are in since 2026-12-16, the manual explains channels with a table against open/read/write/close; the rest of the original's channel I/O is details pending (latest decision 2026-11-11 \[R194\])
+- Status: DONE — implemented in `lib/impchan.iml`, `lib/impcon.iml`, and `lib/imptar.iml` (2026-12-16/17): console routines, TOPS-10 error return values, buffer rings (`INBUF`/`OUTBUF`), `IN`/`OUT`/`RELEA`/`GETCHA`/`UGETF`, binary mode `14B`, `NUL`/`IMPDEV_*` devices, `MTA` tar tape (V7, ustar, GNU, pax) with full TOPS-10 `MTAPE` table (`d1c4b81`), `OPEN`/`GETLCH`/`SETLCH`, and `RLEAS` restored (`2700585`). Only date/protection/PPN words and optional-argument defaults are omitted (latest decision 2026-12-17)
 - Decided: 2026-11-11 decided: "count the direct buffer header users first, then do the single-buffer emulation" \[R194\]
 - Rationale: "decided, details pending. not in the air" \[R184\]
 - Rationale: "you could use them 'Underneath' to implement the channel stuff that was in use before" \[R82\]
@@ -204,7 +204,7 @@
 - Precedent: UTF-8 (considered; named by author): other matters for study before v1.0.0 \[R82\]
 - Precedent: TOPS-10 monitor calls (chosen; named by the assistant, accepted): INIT, LOOKUP, ENTER, INPUT, OUTPUT, CLOSE, RENAME and RELEAS are the monitor's own calls, not IMP's \[R194\]
 - Evidence: lib/impchan.iml, tests/native/chan.imp, docs/manual/imp.rno 2.2.7; RLEAS is back in src/impm.imc; docs/ROADMAP.md item 5 lists what is not provided
-- The tape: MTA is an archive of tar (all main kinds), MTAPE 0, 1, 3 (2026-12-17; the user's idea: "TAPE could be cpio or tar archives"); left: only the date, protection and project-programmer words (MTAPE is the whole table of TOPS-10, 2026-12-17); dump mode, binary mode, the ring, the devices NUL and IMPDEV_NAME, USETI and USETO and the status bits are in (2026-12-17)
+- The tape: MTA is an archive of tar (V7, ustar, GNU, pax), with the full TOPS-10 `MTAPE` table (`d1c4b81`: 0, 1, 3, 6, 7, 10B, 11B, 13B, 16B, 17B, 100B, 101B, 200B); left out: only date, protection and project-programmer words; dump mode, binary mode, buffer ring, devices `NUL` and `IMPDEV_*`, `USETI`/`USETO`, and status bits are all in (2026-12-17)
 
 ### CI configuration
 - Status: DONE — all workflows can be run, with tags and manual run (latest decision 2026-10-29 \[R116\])
@@ -234,7 +234,7 @@
 - Precedent: C identifier rules (chosen; named by author): names must be valid C names \[R121\]
 - Precedent: TOPS-10 /U and /V in -i mode (considered; named by author): asked if they work as a TOPS-10 user expects \[R119\]
 - Evidence: README.md quick start "imp72 -c a.imp b.imp  # a.o and b.o", "-S ... assembly, hello.s", "-Sir ... LLVM IR text, hello.ll"; docs/imp72.1 synopsis "Fl c \| S \| Sir"
-- Doc differs: docs/ROADMAP.md item 10 says the seed's -S still writes IR and it has no -Sir (parity not done, the seed is not imp72)
+- Doc differs: none — seed `-S` writes assembly and `-Sir` writes LLVM IR since `4c40363`
 
 ### Debian, OpenBSD and Alpine packages
 - Status: DONE — an OpenBSD port exists (latest decision 2026-11-03 \[R147\])
@@ -429,7 +429,7 @@
 - Rationale: "we implemented ffi for a reason, use it" \[R102\]
 - Precedent: C long (rejected; named by author): all C functions as long "sounded wrong" \[R148\]
 - Evidence: 0271559 typed declarations (EXTERNAL INT puts(PTR)), e16af80 callbacks and function pointers, 085b76c STRUCT layouts, bac2716 C interop part 4 imp72-cimport; docs/FFI.md; docs/ROADMAP.md:### 8 "A typed export (\`EXPORT INT F(INT)\` with C's argument passing) is not planned"
-- Doc differs: the potentials (generated .h, Zig/Rust, init/run split) are ROADMAP items 8 and 9, "None is implemented"; -lm added in 7ac3ec2 as decided
+- Doc differs: `imp_init`/`imp_run` (`4e65f93`) and `imp-exports` are implemented; Zig/Rust wrappers are not planned
 
 ### CCALL
 - Status: DONE — CCALL stays and is always written (latest decision 2026-11-03 \[R140\])
@@ -462,7 +462,7 @@
 - Evidence: README.md:50 "\`FOR K TO N\` runs K from 0 through N"; docs/LANGUAGE-DIFFERENCES.md:18 "\`A\[I\]\` scales by 8"; docs/FFI.md:281 "counted from 0"; the "right or left follows the RFC" clause not checked (no RFC reference found)
 
 ### Interactive mode, switches and TOPS-10 compatibility
-- Status: DONE — \`-i\` restores the tape's commands, /U /V save images, the banner has the date, lines are 136 columns (latest decision 2026-10-31 \[R120\])
+- Status: DONE — bare `imp` restores the tape's interactive commands (`-i` removed in `0d670bd5`), `/U` and `/V` save images, the banner has the date, lines are 136 columns (updated 2026-12-25)
 - Decided: 2026-10-31 decided: Match original imp on tops-10 where possible; "our workflow should be almost identical"; "a rel file on tops-10 is a .o file on unix". \[R120\]
 - Rationale: "this is part of the work of making imp72 match the original imp on tops-10 where possible. our workflow should be almost identical." \[R120\]
 - Rationale: "as imp72 compiles itself, it must be saving the compiled code somewhere; that means it can be checkpointed. if you can compile it, you can save it." \[R83\]
@@ -471,7 +471,7 @@
 - Precedent: Linux /proc checkpointing (rejected; named by author): does not think it is what U and V mean \[R84\]
 - Precedent: ELF/Mach-O object files (chosen; named by author): replace REL as the binary format per OS/arch \[R120\]
 - Evidence: 8588292 "imp72 -i runs the tape's commands from the installed driver; the banner has the date again"; docs/BUILDING.md:255-256 (tests/interactive/run.sh, tests/image/run.sh "saving the compiler with \`/U\` and starting from it with \`-I\`"); src/impm.imp:8 "136 COLUMNS"; docs/imp72.1:87 "The object is what a REL file is on TOPS-10: ELF, Mach-O or whatever the"
-- Doc differs: docs/imp72.1 documents \`NAME\_/U\` with the \`\_\` separator in the -i command line, which docs/LANGUAGE-DIFFERENCES.md confirms stays (the command line is not IMP source)
+- Doc differs: `-i` was removed in `0d670bd5` in favor of invoking bare `imp` (`impd` has no interactive mode); `NAME_/U` keeps the `_` separator in the interactive command line
 
 ### Naming of sem, impsem and codegen files
 - Status: DONE — the files carry plain names, no -pdp10 suffix (latest decision 2026-10-22 \[R46\])
@@ -488,14 +488,14 @@
 - Evidence: docs/LANGUAGE-NOTES.md:8 "No precedence, right to left. \`3\*N+1\` is \`3\*(N+1)\`"; README.md:49 "\`A+B\*C\` is \`A+(B\*C)\`"; the facet/Ada operator set stays an unasked potential (not found in docs)
 
 ### Return type and imp\_word typedef
-- Status: DONE — the typedef stays out; no imp\_word exists and docs say int64\_t (latest decision 2026-10-28 \[R92\])
+- Status: DONE — `typedef int64_t imp_word` was added to `lib/imp.h` (`ef118a6`); no declared per-routine C return type is added (updated 2026-12-25)
 - Decided: 2026-10-28 changed: "leave out; return to your assigned work" (the imp\_word typedef stays out until the study) \[R92\]
 - Precedent: C long (considered; named by author): asked to make IMP routines return long instead of int64\_t \[R89\]
 - Precedent: imp\_word typedef (rejected; named by author): "leave out; return to your assigned work" \[R92\]
-- Evidence: not found: grep imp\_word over the tree; docs/FFI.md:7-8 "A caller declares the result \`int64\_t\`, never \`long\`"; lib/imp72.h has no imp\_word typedef; docs/ROADMAP.md:187 item 12 lists the study the line waits for ("Until the study is made the word stays \`int64\_t\`")
+- Evidence: `lib/imp.h` defines `typedef int64_t imp_word` and declares `imp_init`/`imp_run` returning `imp_word` (`ef118a6`); `docs/FFI.md` documents it
 
 ### String representation
-- Status: DONE — strings are ASCIZ; counted strings are a separate type, proposed only (latest decision 2026-11-03 \[R142\])
+- Status: DONE — strings are ASCIZ; `''` is constant `0`, C-style strings with escapes (`"..."`) are kept by author decision (2026-12-16/17; stray-quote fix `b474925`), and counted strings are implemented (`tests/native/counted`) (updated 2026-12-25)
 - Decided: 2026-11-03 changed: "'' keeps original meaning", "imp72 used asciz" so stick with that; "strings with lengths attached would be a separate object type and their own set of handler functions" \[R142\]
 - Rationale: "imp72 used asciz" so "we stick with that"; "'' keeps original meaning". \[R142\]
 - Rationale: "willing to pay the cost for strings that carry their own length and they must ALSO be nul terminated." \[R141\]
@@ -504,7 +504,7 @@
 - Precedent: NUL-terminated C strings (considered; named by author): compared against length-carrying strings \[R91\]
 - Precedent: length-carrying strings (chosen; named by author): also NUL terminated, separate type with own handlers \[R141\]
 - Evidence: README.md:129 "Strings are NUL-terminated bytes"; docs/ROADMAP.md:91 ### 6 "String constants are ASCIZ, as in the original ... This stays." with the counted string as "a separate object type beside it, with its own handler functions"; ROADMAP item 3 keeps \`''\` a syntax error until decided
-- Doc differs: ROADMAP item 3 proposes \`''\` as the constant 0, which is the "original meaning" per the manual; not yet implemented
+- Doc differs: `''` as constant `0`, C strings (`"..."`), and counted strings are now implemented
 
 ### Syntax freeze
 - Status: DONE — the language is the original's; the differences are the mandated ones (latest decision 2026-10-27 \[R79\])
@@ -532,7 +532,7 @@
 - Rationale: "don't rename functions without a very good reason and without telling me." \[R75\]
 - Precedent: the original tape's routine names (chosen; named by author): restore and keep tape names \[R76\]
 - Evidence: 9a81151 "the tape's names back: CORE (was FCORE), CASE, LEXRES, SWITCH"; 620acd1 "tape/ is gone ... decus/ is the tape as received"; docs/porting/tape-names.md (the audit, "nothing renamed"); docs/ROADMAP.md "Open question: tape routines" (CORE and RLEAS to be examined together with channel I/O, item 5)
-- Doc differs: channel I/O is not implemented (ROADMAP item 5), so the re-examination the line asks for is pending
+- Doc differs: none — channel I/O is implemented (2026-12-16/17), `RLEAS` is restored, and monitor `CORE` stays out (`2700585`)
 
 ### OpenBSD self-hosting failure
 - Status: DONE — root cause found and removed; OpenBSD builds and passes the suite (latest decision 2026-10-22 \[R50\])
@@ -584,7 +584,7 @@
 ## 04 Code generation and targets
 
 ### Backend: pcc IR to LLVM ORC JIT
-- Status: DONE — pcc and the C back end are removed; LLVM in the process is the only back end; `--run` and the ORC JIT are removed (2026-11-11 \[R186\]); the optimisation level is still fixed (latest decision 2026-11-11 \[R186\])
+- Status: DONE — pcc and the C back end are removed; LLVM in the process (with in-process `lld`) is the only back end; `--run` and the ORC JIT are removed (2026-11-11 \[R186\]); optimization flags `-O0`..`-Oz` (`-Os` default) are implemented (`346d80c`, `5e510a5`)
 - Decided: 2026-10-29 decided: "delete ir2c.imp and remove pcc and the c backend" \[R101\]
 - Rationale: "i said to use the jit; why are you still keeping code to spawn clang?" \[R96\]
 - Rationale: earlier: "since c backend is working, leave pcc alone for now, do the other stuff" \[R53\]
@@ -594,7 +594,7 @@
 - Precedent: spawning clang (rejected; named by author): questions keeping code to spawn clang \[R96\]
 - Precedent: LLVM IR (considered; named by author): asked how hard to emit pcc IR or AST instead of LLVM IR \[R13\]
 - Evidence: 0626138 "pcc and the C back end are removed: the third\_party/pcc submodule ... tools/ir2c.c"; 4a01132 "LLVM is the only back end of the drivers"; 5f1dfd8 docs; README.md:82 "LLVM is the back end, in the compiler's process"; docs/ARCHITECTURE.md (llvm module, ORC)
-- Doc differs: stage0/ir.h:4, src/ir2ll.imp:9 and docs/internals/code-generator.md:175 still say the IR has "the operators and types of the pass 2 of pcc" (a description of the IR's origin, not a back end); the 2026-11-10 question about optimisation levels is dated after HEAD, src/llvm.imp:130 still runs \`default\<O1\>\`
+- Doc differs: `src/llvm.imc` and `stage0/llvm.c` implement `-O0`..`-Oz` with `-Os` (`default<O2>` + `optsize`) as default; residual mentions of "pass 2 of pcc" describe only the historical origin of the IR tree format
 
 ### IEEE 754 floating point
 - Status: DONE — REAL is a binary64 word in both generators and the library, with fuzz checks (latest decision 2026-10-29 \[R117\])

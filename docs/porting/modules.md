@@ -56,7 +56,7 @@ heap block instead (`docs/internals/stage0-foundation.md`).
 
 ## The interactive mode
 
-`impd -i SYNTAX [FILE ...]` and `imp -i` run the tape's driver. The syntax and any files named are read first; then
+A bare `imp` (with no input files) runs the tape's interactive driver (`impd` has no interactive mode). The syntax and any files named are read first; then
 the prompt `*` and a command `REL,LST_FILE.EXT[PJ,PG]/A/B...(AB...)PGM\`, as the tape's `READCMD` takes it. As on the
 tape one compilation ends the session unless the switch `C` is given, and a fatal error ends it. What differs:
 
