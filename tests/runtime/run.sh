@@ -19,7 +19,8 @@ for p in tests/native/*.imp; do
     [ "$n" = ffi2 ] && [ "$(sh tools/longbits.sh)" != 64 ] && continue
     IMPLIB=$root/$lib "$w" -o $out/$n "$(sh tools/nativesrc.sh "$p" $out)" > $out/$n.log 2>&1 || { bad "$n: the program did not link with the library imp made"; continue; }
     inf=/dev/null; [ -f tests/native/$n.in ] && inf=$root/tests/native/$n.in           # (the input of the program: none, else NAME.in)
-    ( cd $out && ./$n < $inf > $n.got 2>&1 )
+    ( cd $out && ./$n < $inf > $n.got 2>&1 ); rc=$?
+    [ $rc = 0 ] || bad "$n: exit status $rc with the library imp made"
     cmp -s $out/$n.got tests/native/$n.out || bad "$n: the output differs with the library imp made"
 done
 rm -f IOTEST.TMP

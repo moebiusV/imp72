@@ -18,20 +18,22 @@ out=$root/build/winrun
 seed=$root/build/win-seed/impstage0.exe
 if [ "$WINRUN_SEED" = 1 ] && [ "$WINRUN_WINIMP" != 1 ]; then       # the compiling too is done under Wine: by the seed for Windows (tools/win-seed.sh), which links with lld in its own process; the UCRT, as it has MSYS2's tree
     WINRUN_UCRT=1
-    [ -f "$seed" ] || { [ "$IMP_TEST_NET" = 1 ] && sh tools/win-seed.sh >$root/build/win-seed.log 2>&1; }
+    if [ ! -f "$seed" ] && [ "$IMP_TEST_NET" = 1 ]; then sh tools/win-seed.sh >$root/build/win-seed.log 2>&1 || { echo "FAILED: winrun: tools/win-seed.sh" >&2; tail -5 build/win-seed.log >&2; exit 1; }; fi
     [ -f "$seed" ] || { echo "winrun (seed) test skipped: no $seed (tools/win-seed.sh makes it; IMP_TEST_NET=1 lets this test)"; exit 77; }
     out=$root/build/winrun-seed
 fi
 impexe=$root/build/win-imp/impstage-llvm-ir.exe
 if [ "$WINRUN_WINIMP" = 1 ]; then        # the same, by the compiler written in IMP, for Windows (tools/win-imp.sh)
     WINRUN_UCRT=1; WINRUN_SEED=1; seed=$impexe
-    [ -f "$seed" ] || { [ "$IMP_TEST_NET" = 1 ] && sh tools/win-imp.sh >$root/build/win-imp.log 2>&1; }
+    if [ ! -f "$seed" ] && [ "$IMP_TEST_NET" = 1 ]; then sh tools/win-imp.sh >$root/build/win-imp.log 2>&1 || { echo "FAILED: winrun: tools/win-imp.sh" >&2; tail -5 build/win-imp.log >&2; exit 1; }; fi
     [ -f "$seed" ] || { echo "winrun (IMP compiler) test skipped: no $seed (tools/win-imp.sh makes it; IMP_TEST_NET=1 lets this test)"; exit 77; }
     out=$root/build/winrun-imp
 fi
 if [ "$WINRUN_UCRT" = 1 ]; then      # the same programs with the UCRT (MSYS2's mingw-w64, fetched by imp-sysroot) in place of msvcrt
     triple=x86_64-w64-mingw32-ucrt
-    sh tools/imp-sysroot --quiet $triple >$root/build/winrun-sysroot.log 2>&1 || { echo "winrun (UCRT) test skipped: no sysroot for $triple ($(tail -1 build/winrun-sysroot.log))"; exit 77; }
+    sh tools/imp-sysroot --quiet $triple >$root/build/winrun-sysroot.log 2>&1 || {
+        [ "$IMP_TEST_NET" = 1 ] && { echo "FAILED: winrun: tools/imp-sysroot $triple" >&2; tail -5 build/winrun-sysroot.log >&2; exit 1; }
+        echo "winrun (UCRT) test skipped: no sysroot for $triple ($(tail -1 build/winrun-sysroot.log))"; exit 77; }
     sr=$(sh tools/imp-sysroot --path $triple | head -1)
     [ "$WINRUN_SEED" = 1 ] || out=$root/build/winrun-ucrt
 fi
@@ -58,12 +60,13 @@ for pg in $list; do
     n=$(basename $p .imp)
     exe=$out/$n.exe
     if [ "$WINRUN_SEED" = 1 ]; then
-        (cd $out && IMPSYNTAX=$root/src/syntax.imc IMPFFI=$root/lib/ffi.imc IMPLIB=$out/rt/libimp.a IMPSYSROOT=$sr WINEDEBUG=-all timeout 300 $d/run.sh $seed -o $exe $root/$p >$out/$n.log 2>&1); [ -f $exe ]
+        (cd $out && IMPSYNTAX=$root/src/syntax.imc IMPFFI=$root/lib/ffi.imc IMPLIB=$out/rt/libimp.a IMPSYSROOT=$sr WINEDEBUG=-all timeout 300 $d/run.sh $seed -o $exe $root/$p >$out/$n.log 2>&1) && [ -f $exe ]
     else
         $w --target=$triple --sysroot=$sr --runtime=$out/rt/libimp.a -o $exe $p >$out/$n.log 2>&1
     fi || { echo "FAILED: winrun: $n does not compile or link" >&2; head -c 400 $out/$n.log >&2; fail=1; continue; }
-    (cd $out && rm -f IOTEST.TMP && inf=/dev/null; [ -f $root/tests/native/$n.in ] && inf=$root/tests/native/$n.in; timeout 120 $d/run.sh $exe <$inf >$n.got 2>/dev/null; rm -f IOTEST.TMP)
+    (cd $out && rm -f IOTEST.TMP && inf=/dev/null; [ -f $root/tests/native/$n.in ] && inf=$root/tests/native/$n.in; timeout 120 $d/run.sh $exe <$inf >$n.got 2>/dev/null; r=$?; rm -f IOTEST.TMP; exit $r); rc=$?
     ran=$((ran + 1))
+    [ $rc = 0 ] || { echo "FAILED: winrun: $n: exit status $rc" >&2; fail=1; continue; }
     if sed 's/[ 	]*$//' $out/$n.got | cmp -s - $g || cmp -s $out/$n.got $g; then rm -f $exe $out/$n.got $out/$n.log; else
         echo "FAILED: winrun: $n: the output differs ($out/$n.got)" >&2; fail=1; fi
 done

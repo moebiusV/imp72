@@ -51,8 +51,10 @@ one() {
         direct) $sr/lib/ld-linux.so.2 --library-path $sr/usr/lib/i386-linux-gnu:$sr/lib/i386-linux-gnu $exe >$exe.got 2>&1 ;;
         *) QEMU_LD_PREFIX=$root/$sr $exe >$exe.got 2>&1 ;;
         esac
+        rc=$?
         rm -f IOTEST.TMP
         ran=$((ran + 1))
+        [ $rc = 0 ] || { echo "FAILED: crossrun: $triple: $n: exit status $rc" >&2; fail=1; continue; }
         if cmp -s $exe.got $g || sed 's/[ 	]*$//' $exe.got | cmp -s - $g; then rm -f $exe $exe.got $exe.log; else
             echo "FAILED: crossrun: $triple: $n: the output differs ($exe.got)" >&2; fail=1; fi
     done

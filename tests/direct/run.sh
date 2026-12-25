@@ -20,7 +20,8 @@ ORACLE_LLVMIR=1 ORACLE_OUT=build/oracle-ir sh tests/oracle/run.sh || fail=1
 for p in tests/direct/progs/*.imp; do
     n=$(basename $p .imp); echo "== llvm-ir $n"
     build/direct/impstage-llvm-ir -o build/native-ir/$n $p >build/native-ir/$n.log 2>&1 || { cat build/native-ir/$n.log; echo "FAILED: $n: compile" >&2; fail=1; continue; }
-    build/native-ir/$n > build/native-ir/$n.got; cmp -s build/native-ir/$n.got tests/direct/progs/$n.out && echo ok || { echo "FAILED: $n: output" >&2; fail=1; }
+    build/native-ir/$n > build/native-ir/$n.got; rc=$?; [ $rc = 0 ] || { echo "FAILED: $n: exit status $rc" >&2; fail=1; continue; }
+    cmp -s build/native-ir/$n.got tests/direct/progs/$n.out && echo ok || { echo "FAILED: $n: output" >&2; fail=1; }
 done
 if [ -x build/direct3/impstage-llvm-ir ]; then
     DRIVER=build/direct3/impstage-llvm-ir NATIVE_OUT=build/native-ir3 NATIVE_LIB=build/lib/libimp.a sh tests/native/run.sh || fail=1
