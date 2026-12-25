@@ -1,6 +1,6 @@
 # Handoff: Windows 10, Cygwin, and Open Audit Work
 
-Updated 2026-12-25 at `0407abe` (`main`; every CI group green at that commit: Linux amd64 and arm64, the Debian package,
+Updated 2026-12-25. The last commit CI has seen is `0407abe` (`main`; every CI group green there: Linux amd64 and arm64, the Debian package,
 macOS arm64, FreeBSD, NetBSD, OpenBSD, and Alpine on eight architectures). What was run and what was only read is stated
 for each item; nothing here is guessed without saying so.
 
@@ -48,33 +48,26 @@ and a program run under Wine sees host paths as `Z:/...` (a path starting with `
 `IMPSYSROOT` or the directory above the one the program is in (the tree of MSYS2's ucrt64 has `bin/`, `lib/`, `include/`:
 the start file `lib/crt2.o`, `libmingw32.a`, `libucrt.a`, libgcc). The UCRT is linked unless `IMPCRT=msvcrt`.
 
-## Open audit fixes (2026-12-25)
+## The audit of 2026-12-25: fixed
 
-Fix these before adding new features:
+All 8 P0 (tests and builds that reported success without having checked) and all 8 P1 (code) items are fixed, one commit
+each or nearly, on top of `b4aff7a`. `IMP_TEST_NET=1 make check` passes on Debian x86_64 (`qemu-ppc` is not registered
+here, so `crossrun` skips powerpc). Not pushed, so no CI has run on these commits; the changed `debian-package` job in
+particular has never run.
 
-### P0 — False-green test and build scripts
-1. `tools/win-seed.sh:39-44`: `ld.lld ... 2>&1 | head -40 || true` swallows linker failures; write to `$out/link.log` and exit non-zero on error (matching `tools/win-imp.sh`).
-2. `tests/sysroot/run.sh:22-26`: empty stdout from `hello.exe` under Wine is silently skipped; probe Wine health separately and check exit status.
-3. `tests/winrun/run.sh:19-37, 60-66`: when `IMP_TEST_NET=1`, failures in `win-seed.sh`, `win-imp.sh`, or `imp-sysroot` degrade to `exit 77`; Wine compiler and binary exit codes are ignored. Check binary exit codes in `tests/crossrun/run.sh:48-54`, `tests/runtime/run.sh:22`, and `tests/direct/run.sh:23` as well.
-4. `tests/decls/run.sh:34-35`: second `$w -Sir` exit status is unchecked; assert exit `0`, `[ -s $out/without.ll ]`, and `grep -Eq 'declare i(32|64) @"strcmp"\(\.\.\.\)'`.
-5. `tests/image/run.sh:48, 54`: remove hardcoded `grep -v -e ':_25'` (identify the saved arena pointer and relocate it or add it to `IMGSKIP`); fail if `IMPCOREBASE` relocation is not exercised.
-6. `tests/direct/ir2ll.sh:32`: separate `command -v python3` from running `tools/ir2ll-fuzz.py` so fuzzer failures fail the test.
-7. `tests/tape/run.sh:7,20,23,34,35` and `tests/tty/run.sh:7,17,23,35`: missing deps exit `0` instead of `77`; subprocess exit statuses are unchecked.
-8. `.github/workflows/ci-linux.yml:69`: `debian-package` job tests `impstage0` instead of the installed `imp` binary.
+What the work found beyond the list:
 
-### P1 — Verified code bugs
-1. `lib/imptar.iml:264-265`: `TAH` is `520 LONG` (4,160 bytes), but PAX with `L=4095` rounds `D` to 4,608 bytes — a 448-byte buffer over-read in `fwrite`. Enlarge `TAH` or bound `L`.
-2. `lib/imptar.iml:200`: undeclared `CCALL time(0) AND 4294967295` instead of `IMPTIME(0)` (wrong NetBSD symbol and Y2038 mask).
-3. `lib/imptar.iml:120`: `TSG: PO:=E; GO TO TS0;` silently skips global PAX (`g`) headers despite comments/docs.
-4. `lib/imptar.iml:173`: `TARB(LOC(TAN),(CCALL strlen(LOC(TAN)))-1)=47` reads `TAN[-1]` on an empty filename.
-5. `lib/imphost-win.iml:160`: undeclared `I:=0;` inside `IMPEXEPATH`.
-6. `lib/imphost-win.iml:202`: passes 1-arg IMP `SUBR` `LOC(TDCLEAN)` directly to `CCALL atexit(...)` instead of a `CALLBACK VOID` wrapper.
-7. `lib/imphost-win.iml:234-245`: `QCPY` lacks a bounds check on `CMDB` and trailing-backslash escaping before closing `"`.
-8. `stage0/imphost-win.c:184-212`: `imptmpbase()` writes `td_dflt`, which `td_make()` never reads.
-
-Also remove the dummy CI-trigger comment at `Makefile:1` and update `tools/guard.sh` to exclude reusable `tmp/{win,msys,qemu-user}` asset dirs alongside `tmp/vm`.
+- `lib/imptar.iml` could not read back the 4095-byte names it wrote, in pax or GNU format (fixed; `tests/tape/long.imp`).
+- `QCPY` mangled arguments with a backslash before a quote or at the end, and faulted on a command line over 64 KB
+  (fixed, in `stage0/imphost-win.c` too).
+- The image census left-over that `tests/image` had hidden is `free:_25PAR16`, an argument block that is stored before
+  its call: not a bug. The test now leaves out only the argument blocks of `free`, `dir` and `lex`.
+- Still open, not on the audit's list: `tests/{cimport,cli,exports,ieee,interactive,link,llvm,seed,tmpfiles}` and
+  `tests/direct/stage2.sh` still exit 0 when they skip.
 
 ## On the Windows 10 machine, in order
+
+The live Windows tests are run on the laptop.
 
 Copy these from the Linux build (`build/win-seed/` and `build/win-imp/` are enough to run without rebuilding, and
 `tmp/msys/w/ucrt64` is the MSYS2 tree with `include/`, `lib/`, `bin/`):
@@ -87,7 +80,7 @@ Copy these from the Linux build (`build/win-seed/` and `build/win-imp/` are enou
 3. **The seed**: set `IMPSYNTAX`, `IMPFFI`, `IMPLIB`, `IMPSYSROOT`, and run `impstage0.exe -o hello.exe tests/native/hello.imp`,
    then run `hello.exe`.
 4. **The IMP compiler**: same with `impstage-llvm-ir.exe`. Compile a multi-file program (`impstage-llvm-ir.exe -o m.exe a.imp b.imp`)
-   to exercise `IMPRUNKID` in `lib/imphost-win.iml` (written, never run).
+   to exercise `IMPRUNKID` in `lib/imphost-win.iml` (run under Wine by `tests/winrun`, never on Windows).
 5. **What Wine may have hidden**: real Windows console `GETLCH`/`SETLCH` (`IMPLCGET`/`IMPLCSET`), `MTA` tar tape on
    Windows (`chantape`/`chanmt` are skipped in `tests/winrun` because Windows libc lacks `setenv`), file-locking and
    backslash path handling, `atexit(TDCLEAN)`, and `TMP`/`TEMP` cleanup.
@@ -95,7 +88,7 @@ Copy these from the Linux build (`build/win-seed/` and `build/win-imp/` are enou
    - COFF variables table for `/U` and `/V` images (`lib/impvarsx-coff.iml`).
    - Self-hosting on Windows (`impstage-llvm-ir.exe` building stage 2 on Windows).
    - 32-bit Windows (`i686-w64-mingw32`) test run and ARM64 Windows (`clangarm64`, `libclang_rt.builtins`).
-   - Test coverage: add channel/string tests and multi-file test to `tests/winrun/run.sh`; add channel/string tests and
+   - Test coverage: add channel/string tests to `tests/winrun/run.sh`; add channel/string tests and
      MIPS entries to `tests/crossrun/run.sh`; split heavy Wine/QEMU runs out of default `make check`.
 
 ## Cygwin
@@ -116,8 +109,8 @@ Two jobs:
   `https://api.github.com/repos/moebiusV/imp72/check-runs/ID/annotations`.
 - **Reproduce an Alpine architecture locally:** `CI_CPUSET=0-3 sh tools/ci-arch.sh ppc64le build` then `check`
   (Docker + QEMU binfmt; work stays in `tmp/ci-ppc64le/tree`, owned by root — remove with a container).
-- **Disk guard:** `tools/guard.sh` kills builds silently (`exit 137`) when `build/` + `tmp/` (excluding `tmp/vm`)
-  exceed 10 GB. Because `tmp/` holds reusable assets (`win`, `msys`, `qemu-user`), run `sh tools/guard.sh -g 30 make`.
+- **Disk guard:** `tools/guard.sh` kills builds silently (`exit 137`) when `build/` + `tmp/` exceed 10 GB; the
+  reusable downloads (`tmp/{vm,win,msys,qemu-user}`) do not count.
 - **Working rules:** scratch only in repo-local `tmp/` (never `/tmp`); one container and one VM at a time; check
   `git status` before `git add -A`; push only when told; do not include assistant attribution lines in commit messages
   (`.git/hooks/commit-msg` rejects them).
