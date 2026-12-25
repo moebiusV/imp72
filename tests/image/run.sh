@@ -45,14 +45,17 @@ else bsave=0x30123000; bload="0x50246000 0x68135000"; fi
 ( cd $out && printf 'ext/C\nrel_/U\n' | IMPCOREBASE=$bsave IMPIMGCENSUS=1 $root/$w >relsave.log 2>&1 )
 [ -s $out/rel.img ] || { echo "FAILED: image: rel.img not written" >&2; cat $out/relsave.log >&2; fail=1; }
 grep -q '^census: 0 words of the arena hold an address of the arena' $out/relsave.log || { echo "FAILED: image: a word of the arena holds an address of the arena" >&2; grep '^census: IN-ARENA' $out/relsave.log >&2; fail=1; }
-grep '^census: ARENA ' $out/relsave.log | grep -v -e '(moved)' -e '(not saved)' -e ':_25' >$out/relunk.log
+# (the argument blocks of the calls in FREE, DIR and LEX hold stale addresses of the arena: each is stored before its call, so they are not moved, as src/image.imc says; any other static is reported)
+grep '^census: ARENA ' $out/relsave.log | grep -v -e '(moved)' -e '(not saved)' -e ' free:_25PAR[0-9]* ' -e ' dir:_25PAR[0-9]* ' -e ' lex:_25PAR[0-9]* ' >$out/relunk.log
 [ -s $out/relunk.log ] && { echo "FAILED: image: a variable that is saved holds an address of the arena and is not moved" >&2; cat $out/relunk.log >&2; fail=1; }
 grep -q '(moved)' $out/relsave.log || { echo "FAILED: image: the census found no variable to move" >&2; fail=1; }
+moved=0
 for b in $bload; do
     ( cd $out && IMPCOREBASE=$b IMPCOREDEBUG=1 $root/$d -I rel.img -c rel.ir prog.imp >relload.log 2>&1 ) || { echo "FAILED: image: -I at $b" >&2; cat $out/relload.log >&2; fail=1; }
     cmp -s $out/base.ir $out/rel.ir || { echo "FAILED: image: the IR from the image moved to $b differs" >&2; fail=1; }
-    grep -q 'the image has the arena at' $out/relload.log || echo "image: the system did not give the arena at $b (the image was not moved): not tested" >&2
+    if grep -q 'the image has the arena at' $out/relload.log; then moved=$((moved + 1)); else echo "image: the system did not give the arena at $b (the image was not moved): not tested" >&2; fi
 done
+[ $moved -gt 0 ] || { echo "FAILED: image: no load moved the arena: the relocation of an image was not tested" >&2; fail=1; }
 # the same through the imp driver: a bare imp to save, -I to start from the image
 w=${IMAGE_IMP:-build/llvm-ir2/impstage-llvm-ir}
 if [ -x "$w" ]; then
