@@ -29,8 +29,12 @@ done
 for m in $gen; do
     IMPMODULE=$m $k -c $out/ir/ir_$m.ir $IMPSYNTAX $IMPFFI $endf src/impsyn.imc src/irsyn.imc src/$m.imc >/dev/null 2>&1
 done
-python3 tools/ir2ll-fuzz.py 1 ${IR2LL_COUNT:-60} $out/ir >/dev/null 2>&1 || echo "ir2ll: no python3, or the fuzzer failed: the fuzzed IR is left out"
 fail=0
+if command -v python3 >/dev/null 2>&1; then
+    python3 tools/ir2ll-fuzz.py 1 ${IR2LL_COUNT:-60} $out/ir >$out/fuzz.log 2>&1 || { echo "FAILED: ir2ll: the fuzzer tools/ir2ll-fuzz.py" >&2; tail -5 $out/fuzz.log >&2; fail=1; }
+else
+    echo "ir2ll: no python3: the fuzzed IR is left out"
+fi
 n=0
 for f in $out/ir/*.ir; do
     [ -s $f ] || { echo "FAILED: ir2ll: no IR in $f" >&2; fail=1; continue; }
