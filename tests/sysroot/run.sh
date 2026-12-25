@@ -20,12 +20,16 @@ if [ "$IMP_TEST_NET" = 1 ]; then
         [ -x "$(sh tools/imp-sysroot --path $t | head -1)/usr/lib/libimp.a" ] || [ -f "$(sh tools/imp-sysroot --path $t | head -1)/usr/lib/libimp.a" ] || { echo "FAILED: sysroot: no libimp.a in the sysroot of $t" >&2; fail=1; }
     done
     if [ -x tmp/win/run.sh ]; then
-        out=$(tmp/win/run.sh build/sysroot-hello-x86_64-w64-mingw32 2>/dev/null | head -1)
-        if [ -z "$out" ]; then echo "sysroot: Wine here does not run it at all (nothing printed): the run is skipped"      # (a Wine that cannot start, as on a CI runner that left the setup half done, is not what this test is for)
-        elif [ "$out" != "HELLO, WORLD" ]; then echo "FAILED: sysroot: hello.exe under Wine said '$out'" >&2; fail=1; fi
+        unset TMPDIR                                                             # (Wine crashes with it)
+        if ! tmp/win/run.sh cmd /c exit 0 >/dev/null 2>&1; then echo "sysroot: Wine does not start here: the Windows run is skipped"      # (a Wine that cannot start, as on a CI runner that left the setup half done, is not what this test is for)
+        else
+            tmp/win/run.sh build/sysroot-hello-x86_64-w64-mingw32 >build/sysroot-wine.got 2>/dev/null; rc=$?
+            [ $rc = 0 ] && [ "$(head -1 build/sysroot-wine.got | tr -d '\r')" = "HELLO, WORLD" ] || { echo "FAILED: sysroot: hello.exe under Wine: exit $rc, said '$(head -1 build/sysroot-wine.got)'" >&2; fail=1; }
+        fi
     fi
     if [ -e /proc/sys/fs/binfmt_misc/qemu-aarch64 ]; then
-        out=$(QEMU_LD_PREFIX=$(sh tools/imp-sysroot --path aarch64-linux-gnu | head -1) build/sysroot-hello-aarch64-linux-gnu 2>/dev/null | head -1); [ "$out" = "HELLO, WORLD" ] || { echo "FAILED: sysroot: aarch64 hello under qemu said '$out'" >&2; fail=1; }
+        QEMU_LD_PREFIX=$(sh tools/imp-sysroot --path aarch64-linux-gnu | head -1) build/sysroot-hello-aarch64-linux-gnu >build/sysroot-qemu.got 2>/dev/null; rc=$?
+        [ $rc = 0 ] && [ "$(head -1 build/sysroot-qemu.got)" = "HELLO, WORLD" ] || { echo "FAILED: sysroot: aarch64 hello under qemu: exit $rc, said '$(head -1 build/sysroot-qemu.got)'" >&2; fail=1; }
     fi
 else
     echo "sysroot: the fetch is not tried (IMP_TEST_NET=1 tries it)"
