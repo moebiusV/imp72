@@ -38,7 +38,7 @@ llvmlibs=$(ls $W/lib/libLLVM*.a | grep -v '\.dll\.a$' | tr '\n' ' ')
 lldlibs="$W/lib/liblldCOFF.a $W/lib/liblldELF.a $W/lib/liblldMachO.a $W/lib/liblldMinGW.a $W/lib/liblldWasm.a $W/lib/liblldCommon.a"
 $cb/ld.lld -m i386pep -o "$out/impstage0.exe" $W/lib/crt2.o $objs $lldlibs $llvmlibs -L $W/lib -L $gccd \
     -Bstatic -lstdc++ -lwinpthread -Bdynamic -lxml2 -liconv -lz -lzstd -lmingw32 -lgcc -lgcc_eh -lmoldname -lmingwex -lucrt \
-    -lkernel32 -luser32 -lbcrypt -lpsapi -lshell32 -lole32 -luuid -ladvapi32 -lws2_32 -lntdll -lversion 2>&1 | head -40 || true
+    -lkernel32 -luser32 -lbcrypt -lpsapi -lshell32 -lole32 -luuid -ladvapi32 -lws2_32 -lntdll -lversion > "$out/link.log" 2>&1 || { grep -v aligncomm "$out/link.log" | head -40 >&2; echo "win-seed: the link failed" >&2; exit 1; }
 # the DLLs LLVM was built against (libxml2, zlib, zstd, iconv: MSYS2 builds them shared), beside the program
 for d in libxml2-16 libz-1 libzstd libiconv-2; do cp "$W/bin/$d.dll" "$out/" 2>/dev/null || echo "win-seed: no $d.dll in $W/bin" >&2; done
 ls -la "$out/impstage0.exe" 2>/dev/null | awk '{print $5, $9}'
