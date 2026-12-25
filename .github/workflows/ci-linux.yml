@@ -69,5 +69,6 @@ jobs:
       - run: dpkg -i ../imp_*_amd64.deb
       - name: compile and run a program with the installed package
         run: |
-          impstage0 -o "$RUNNER_TEMP/hello" tests/native/hello.imp
-          "$RUNNER_TEMP/hello"
+          imp -o "$RUNNER_TEMP/hello" tests/native/hello.imp
+          "$RUNNER_TEMP/hello" > "$RUNNER_TEMP/hello.out"
+          cmp "$RUNNER_TEMP/hello.out" tests/native/hello.out
