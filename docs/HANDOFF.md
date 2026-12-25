@@ -1,6 +1,6 @@
 # Handoff: Windows 10, Cygwin, and Open Audit Work
 
-Updated 2026-12-25. The last commit CI has seen is `0407abe` (`main`; every CI group green there: Linux amd64 and arm64, the Debian package,
+Updated 2026-12-25. The last commit with known CI results is `0407abe` (`main`; every CI group green there: Linux amd64 and arm64, the Debian package,
 macOS arm64, FreeBSD, NetBSD, OpenBSD, and Alpine on eight architectures). What was run and what was only read is stated
 for each item; nothing here is guessed without saying so.
 
@@ -52,8 +52,8 @@ the start file `lib/crt2.o`, `libmingw32.a`, `libucrt.a`, libgcc). The UCRT is l
 
 All 8 P0 (tests and builds that reported success without having checked) and all 8 P1 (code) items are fixed, one commit
 each or nearly, on top of `b4aff7a`. `IMP_TEST_NET=1 make check` passes on Debian x86_64 (`qemu-ppc` is not registered
-here, so `crossrun` skips powerpc). Not pushed, so no CI has run on these commits; the changed `debian-package` job in
-particular has never run.
+here, so `crossrun` skips powerpc). Pushed at `06b7cdd`; CI was started by that push and its results have not been
+looked at yet, the changed `debian-package` job among them.
 
 What the work found beyond the list:
 
