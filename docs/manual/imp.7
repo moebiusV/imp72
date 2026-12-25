@@ -2300,9 +2300,9 @@ kind (the entries
 and
 .Ar K
 for long names, sizes of over 8 gigabytes in base 256) and pax (POSIX
-2001: the extended headers x and g with the path and size records);
-entries that are not files (directories, links, devices) are passed
-over.
+2001: the extended header x with the path and size records; a global
+header g is passed over); entries that are not files (directories, links,
+devices) are passed over.
 Writing makes the kind named by the environment
 .Li IMPTAPE_FORMAT :
 .Li "v7, ustar, gnu"

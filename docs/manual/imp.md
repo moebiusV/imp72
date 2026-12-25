@@ -1204,14 +1204,14 @@ tape.
 
 The kinds of tar. Reading understands the old V7 archives, ustar (POSIX 1988: a name split into a
 prefix and a name), the GNU kind (the entries L and K for long names, sizes of over 8 gigabytes in
-base 256) and pax (POSIX 2001: the extended headers x and g with the path and size records); entries
-that are not files (directories, links, devices) are passed over. Writing makes the kind named by
-the environment `IMPTAPE_FORMAT`: `v7`, `ustar`, `gnu` or `pax`; if it is not set, ustar when the
-name fits (up to 100 bytes, or 255 with a slash that splits it) and pax when it does not. A name
-that does not fit the kind chosen (more than 100 bytes for v7, no slash to split it for ustar) makes
-ENTER give -7, and a member of 8 gigabytes or more makes CLOSE give -2 in v7 and ustar: use gnu or
-pax. see `MTAPE` below. The files are those of GNU tar and bsdtar: tests/tape has tar read what the
-tape writes, and the tape read what tar makes, in every kind.
+base 256) and pax (POSIX 2001: the extended header x with the path and size records; a global header
+g is passed over); entries that are not files (directories, links, devices) are passed over. Writing
+makes the kind named by the environment `IMPTAPE_FORMAT`: `v7`, `ustar`, `gnu` or `pax`; if it is
+not set, ustar when the name fits (up to 100 bytes, or 255 with a slash that splits it) and pax when
+it does not. A name that does not fit the kind chosen (more than 100 bytes for v7, no slash to split
+it for ustar) makes ENTER give -7, and a member of 8 gigabytes or more makes CLOSE give -2 in v7 and
+ustar: use gnu or pax. see `MTAPE` below. The files are those of GNU tar and bsdtar: tests/tape has
+tar read what the tape writes, and the tape read what tar makes, in every kind.
 
 The tape functions. `MTAPE(CH,N)` does what the magnetic tape did, with the numbers of TOPS-10
 (octal), on the archive: 0 wait (nothing to wait for), 1 rewind, 3 write an end of file (finishes

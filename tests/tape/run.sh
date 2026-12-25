@@ -56,5 +56,9 @@ echo "== tape v7 directory (a regular entry whose name ends with a slash, as bsd
 IMPDEV_MTA0=tests/tape/v7dir.tar $out/rtape > $out/v7dir.got 2>&1 || bad "v7 directory: rtape: exit status $?"
 got=$(head -2 $out/v7dir.got | tr '\n' '|')
 [ "$got" = "  MEMBER 1 BYTES 5|  ONE 0 5|" ] || bad "v7 directory: imp reads $got"
+echo "== tape pax global header (as git archive and GNU tar write it: it is passed over)"
+IMPDEV_MTA0=tests/tape/global.tar $out/rtape > $out/global.got 2>&1 || bad "global header: rtape: exit status $?"
+got=$(head -2 $out/global.got | tr '\n' '|')
+[ "$got" = "  MEMBER 1 BYTES 5|  ONE 0 5|" ] || bad "global header: imp reads $got"
 [ $fail = 0 ] && echo ok
 exit $fail
