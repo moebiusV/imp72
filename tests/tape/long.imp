@@ -1,0 +1,29 @@
+H IS 3 LONG;
+G IS 3 LONG;
+LN IS 520 LONG;
+R,B ARE 1 LONG;
+CCALL memset(LOC(LN),65,4095); CCALL memset(LOC(LN)+4095,0,8);
+RUN(0);
+FINI(0);
+SUBR PUTS(S) IS (
+   QQ,RR,CC ARE LOCAL;
+   QQ:=H[1]; RR:=BYTEP S<7,36>;
+   WHILE (CC:=<+RR>) NE 0 DO (<+QQ>:=CC; H[2]:=H[2]-1);
+   H[1]:=QQ;
+   OUTPUT(0));
+SUBR READALL(CH) IS (
+   NN ARE LOCAL;
+   NN:=0;
+   RA1: INPUT(CH) NE 0 => GO TO RA2;
+        NN:=NN+G[2]; GO TO RA1;
+   RA2: NN);
+SUBR RUN(FN) IS (
+   INIT(0,0,'MTA0',H,'0');
+   PRINT STG 0,'ENTER ',IGR 0,ENTER(0,LN,0,0,0),/;
+   PUTS('HELLO'); PRINT STG 0,'CLOSE ',IGR 0,CLOSE(0),/;
+   INIT(1,0,'MTA0','0',G);
+   R:=LOOKUP(1,LN,0,0,0);
+   PRINT STG 0,'BY NAME ',IGR 0,R,/;
+   R=0 => (B:=READALL(1); PRINT STG 0,'BYTES ',IGR 0,B,/);
+   0)
+%%
