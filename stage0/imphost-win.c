@@ -204,12 +204,16 @@ static int
 td_make(void)
 {
     char base[MAX_PATH];
+    DWORD n;
     int k;
 
     if (td_dir[0])
         return 1;
-    if (GetTempPathA(sizeof base, base) == 0)
-        return 0;
+    n = GetTempPathA(sizeof base, base);
+    if (n == 0 || n >= sizeof base) {           /* none: the base the driver gave (imptmpbase), as lib/imphost-win.iml */
+        if (td_dflt[0] == '\0' || snprintf(base, sizeof base, "%s/", td_dflt) >= (int)sizeof base)
+            return 0;
+    }
     for (k = 0; k < 1000; k++) {
         snprintf(td_dir, sizeof td_dir, "%simp%lu_%d", base, (unsigned long)GetCurrentProcessId(), k);
         if (CreateDirectoryA(td_dir, NULL)) {
@@ -283,6 +287,31 @@ imptmpclean(long z)
     return 0;
 }
 
+/* a in quotes at p, as the C runtime reads a command line (CommandLineToArgvW): a run of backslashes before a quote, the closing one included, is doubled, and a quote in a has one more
+ * before it; the end of what was written (at most 2 * strlen(a) + 2 bytes) */
+static char *
+qcpy(char *p, const char *a)
+{
+    size_t n = 0;
+
+    *p++ = '"';
+    for (; *a; a++) {
+        if (*a == '\\')
+            n++;
+        else {
+            if (*a == '"')
+                for (n++; n; n--)               /* the run again, and one for the quote */
+                    *p++ = '\\';
+            n = 0;
+        }
+        *p++ = *a;
+    }
+    while (n--)
+        *p++ = '\\';
+    *p++ = '"';
+    return p;
+}
+
 /* the linker as a program (where there is no lld library): argv[0] with the arguments, quoted for the command line of CreateProcess; 0 if it ran and succeeded */
 long
 imprunld(long argc, long argvp)
@@ -301,17 +330,9 @@ imprunld(long argc, long argvp)
     if (cmd == NULL)
         return 1;
     for (i = 0; i < (size_t)argc; i++) {
-        const char *a = argv[i];
-
         if (i)
             *p++ = ' ';
-        *p++ = '"';
-        for (; *a; a++) {
-            if (*a == '"')
-                *p++ = '\\';
-            *p++ = *a;
-        }
-        *p++ = '"';
+        p = qcpy(p, argv[i]);
     }
     *p = '\0';
     memset(&si, 0, sizeof si);
