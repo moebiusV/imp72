@@ -43,12 +43,15 @@ for f in v7 ustar gnu pax auto; do
     [ "$got" = "$want" ] || bad "$f: imp reads what tar made as $got, not $want"
 done
 $driver -o $out/long tests/tape/long.imp > $out/long.log 2>&1 || { cat $out/long.log; bad "long did not compile"; exit 1; }
+# (not every tar takes a name that long: BusyBox's and OpenBSD's refuse the archive; GNU tar and bsdtar list it)
+longtar=0; tar --version 2>/dev/null | grep -qiE 'GNU tar|bsdtar' && longtar=1
 for f in pax gnu; do
     echo "== tape $f (a name of 4095 bytes, written and read by imp)"
     ( cd $out && IMPDEV_MTA0=l-$f.tar IMPTAPE_FORMAT=$f ./long > l-$f.got 2>&1 ) || bad "$f: long: exit status $?"
     got=$(tr '\n' '|' < $out/l-$f.got)
     [ "$got" = "ENTER 0|CLOSE 0|BY NAME 0|BYTES 5|" ] || bad "$f: a name of 4095 bytes: imp reads back $got"
-    [ "$(tar tf $out/l-$f.tar | awk '{print length}')" = 4095 ] || bad "$f: tar does not list a name of 4095 bytes"
+    if [ $longtar = 1 ]; then [ "$(tar tf $out/l-$f.tar | awk '{print length}')" = 4095 ] || bad "$f: tar does not list a name of 4095 bytes"
+    else echo "skipped: this tar is not asked to list a name of 4095 bytes"; fi
 done
 # (the extended header of that name is 9 blocks: what follows its records is zeros, from the byte 4160 of its data, which starts at 512)
 [ "$(dd if=$out/l-pax.tar bs=1 skip=4672 count=448 2>/dev/null | tr -d '\0' | wc -c)" -eq 0 ] || bad "pax: the padding of the extended header is not zeros"
